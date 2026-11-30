@@ -18,6 +18,7 @@ const ORIGIN = 'https://music.apple.com';
 const UI_BASE = ORIGIN + '/__lamp/';
 const UI_DIR = path.join(__dirname, 'ui');
 const MOCK = !!process.env.LAMP_MOCK;
+const T0 = Date.now();
 const PARTITION = 'persist:lamp';
 
 app.setName(APP_ID);
@@ -38,6 +39,13 @@ function saveSettings() { try { fs.mkdirSync(cfgDir, { recursive: true }); fs.wr
 
 const cacheDir = path.join(os.homedir(), '.cache', APP_ID);
 try { fs.mkdirSync(cacheDir, { recursive: true }); } catch (_) {}
+// How long each start-up step took (ms since launch), for finding what is slow; the last start only.
+const startLog = [];
+function mark(name) {
+  if (startLog.length > 40) return;
+  startLog.push(`${String(Date.now() - T0).padStart(6)} ms  ${name}`);
+  try { fs.writeFileSync(path.join(cacheDir, 'startup.log'), `${APP_NAME} ${pkg.version}  ${new Date(T0).toISOString()}\n` + startLog.join('\n') + '\n'); } catch (_) {}
+}
 
 // ---------- icons ----------
 const A = (f) => path.join(__dirname, 'assets', f);
@@ -193,7 +201,7 @@ function applyTitleBar() {
 let splash = null, splashAt = 0;
 const startsHidden = () => settings.startHidden && process.argv.includes('--hidden');
 function showSplash() {
-  if (startsHidden()) return;
+  if (startsHidden() || splash) return;
   try {
     splash = new BrowserWindow({
       width: 720, height: 420, frame: false, transparent: true, resizable: false, movable: true, show: false,
@@ -251,7 +259,7 @@ function createWindow() {
   win.on('move', debounce(saveBounds, 800));
   win.on('show', rebuildTray); win.on('hide', rebuildTray);
   // hidden only when started with the system (autostart entry passes --hidden)
-  win.webContents.on('did-finish-load', () => { if (win.webContents.getURL().startsWith(UI_BASE)) { releaseProtocol(); revealMain(); } });
+  win.webContents.on('did-finish-load', () => { if (win.webContents.getURL().startsWith(UI_BASE)) { mark('ui loaded, window shown'); releaseProtocol(); revealMain(); } });
   setTimeout(revealMain, 10000);   // safety: show the window even if the UI is slow or fails to load
   win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => { if (isMain && code !== -3) setTimeout(loadUI, 3000); });
   win.webContents.on('render-process-gone', () => setTimeout(loadUI, 500));
@@ -478,6 +486,9 @@ ipcMain.on('lamp:wb', (_e, a) => {
   else if (a === 'cancel') wb().cancel();
 });
 ipcMain.on('lamp:reload', () => loadUI());
+let drmReady = null;
+ipcMain.handle('lamp:drm', async () => { try { return await (drmReady || true); } catch (_) { return false; } });
+ipcMain.on('lamp:mark', (_e, n) => { if (typeof n === 'string') mark('ui: ' + n.slice(0, 60)); });
 ipcMain.on('lamp:open-external', (_e, url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 ipcMain.on('lamp:state', async (_e, s) => {
   if (!s || typeof s !== 'object') return;
@@ -527,15 +538,16 @@ app.whenReady().then(async () => {
   ses = session.fromPartition(PARTITION);
   ses.setUserAgent(chromeUA());
   ses.setPermissionRequestHandler((_wc, perm, cb) => cb(['media', 'mediaKeySystem', 'notifications', 'clipboard-sanitized-write', 'fullscreen', 'protected-media-identifier'].includes(perm)));
-  let drmOk = true;
-  try {
-    if (electron.components && electron.components.whenReady) await electron.components.whenReady();
-  } catch (e) { drmOk = false; console.warn('[drm] Widevine not ready:', e && e.message); }
+  mark('electron ready');
+  drmReady = (async () => {
+    try { if (electron.components && electron.components.whenReady) await electron.components.whenReady(); mark('widevine ready'); return true; }
+    catch (e) { console.warn('[drm] Widevine not ready:', e && e.message); mark('widevine failed'); return false; }
+  })();
 
   syncLauncherIcon();
   applyAutostart();
   createWindow();
-  if (!drmOk && !MOCK) setTimeout(() => dialog.showMessageBox(win, { type: 'warning', message: 'Widevine', detail: T.drmFail }), 2500);
+  drmReady.then((ok) => { if (!ok && !MOCK) setTimeout(() => dialog.showMessageBox(win, { type: 'warning', message: 'Widevine', detail: T.drmFail }), 2500); });
 
   await setupTray();
 

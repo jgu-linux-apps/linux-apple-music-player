@@ -693,23 +693,31 @@
       const row = el('div', { class: 'row' }, items.map((i) => card(i)));
       pad.appendChild(el('div', { class: 'section' }, el('h2', { text: title }), row));
     };
+    // each shelf shows as soon as its own answer arrives (recommendations are often the slowest),
+    // in a fixed order: recently played, heavy rotation, recommendations
     const sp = spinner(); pad.appendChild(sp);
-    (async () => {
-      const [recent, heavy, recs] = await Promise.allSettled([
-        api('/v1/me/recent/played?limit=10'),
-        api('/v1/me/history/heavy-rotation?limit=10'),
-        api('/v1/me/recommendations?limit=10')
-      ]);
+    const slots = [el('div'), el('div'), el('div')]; slots.forEach((x) => pad.insertBefore(x, sp));
+    const fill = (slot, title, items) => {
+      if (!items || !items.length) return;
+      slot.appendChild(el('div', { class: 'section' }, el('h2', { text: title }), el('div', { class: 'row' }, items.map((i) => card(i)))));
+    };
+    let shown = false;
+    const first = () => { if (!shown) { shown = true; mark('home shown'); } };
+    const jobs = [
+      api('/v1/me/recent/played?limit=10').then((r) => { fill(slots[0], S.recentlyPlayed, (r.data || []).map(norm)); first(); }),
+      api('/v1/me/history/heavy-rotation?limit=10').then((r) => { fill(slots[1], S.heavy, (r.data || []).map(norm)); first(); }),
+      api('/v1/me/recommendations?limit=10').then((r) => {
+        for (const g of r.data || []) {
+          const a = g.attributes || {};
+          fill(slots[2], (a.title && a.title.stringForDisplay) || S.madeForYou, ((rel(g, 'contents') || {}).data || []).map(norm));
+        }
+        first();
+      })
+    ];
+    Promise.allSettled(jobs).then(() => {
       sp.remove();
-      if (recent.value) shelf(S.recentlyPlayed, (recent.value.data || []).map(norm));
-      if (heavy.value) shelf(S.heavy, (heavy.value.data || []).map(norm));
-      if (recs.value) for (const g of recs.value.data || []) {
-        const a = g.attributes || {};
-        const items = ((rel(g, 'contents') || {}).data || []).map(norm);
-        shelf((a.title && a.title.stringForDisplay) || S.madeForYou, items);
-      }
-      if (!pad.children.length) pad.appendChild(el('div', { class: 'empty', text: S.empty }));
-    })();
+      if (!pad.querySelector('.section')) pad.appendChild(el('div', { class: 'empty', text: S.empty }));
+    });
   };
 
   ROUTES.radio = (node) => {
@@ -1570,19 +1578,25 @@
   async function afterLogin() {
     sf = mk.storefrontId || mk.storefrontCountryCode || sf;
     try { if (!mk.storefrontId) { const r = await api('/v1/me/storefront'); sf = (r.data && r.data[0] && r.data[0].id) || sf; } } catch (_) {}
+    mark('signed in');
     loadPlaylists();
     loadCounts();
     go(localStorage.getItem('lamp.start') || 'home', {}, { root: true });
   }
 
+  const mark = (n) => { try { window.lamp.mark && window.lamp.mark(n); } catch (_) {} };
+  mark('script start');
+  const mkLoad = loadMusicKit(); mkLoad.catch(() => {});
   try {
     const tk = await window.lamp.token(false);
+    mark('token');
     if (!tk.token) { showLogin(S.tokenErr + (tk.error ? '\n\n' + tk.error : '')); return; }
     devToken = tk.token;
-    await loadMusicKit();
+    await mkLoad; mark('musickit loaded');
+    if (window.lamp.drm) await window.lamp.drm();   // Widevine ready (the main process got it ready meanwhile)
     const MK = window.MusicKit;
     await MK.configure({ developerToken: devToken, app: { name: 'Apple Music', build: '2025.1.0' }, bitrate: (MK.PlaybackBitrate && MK.PlaybackBitrate.HIGH) || 256, suppressErrorDialog: true });
-    mk = MK.getInstance();
+    mk = MK.getInstance(); mark('musickit configured');
     try { mk.volume = cfg.volume ?? 0.8; } catch (_) {}
     const E = MK.Events || {};
     for (const n of ['playbackStateDidChange', 'nowPlayingItemDidChange', 'playbackDurationDidChange', 'shuffleModeDidChange', 'repeatModeDidChange', 'playbackVolumeDidChange']) mk.addEventListener(E[n] || n, () => publish(true));

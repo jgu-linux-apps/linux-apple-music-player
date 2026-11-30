@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('lamp', {
   state: (s) => ipcRenderer.send('lamp:state', s),
   setting: (k, v) => ipcRenderer.send('lamp:setting', k, v),
   reload: () => ipcRenderer.send('lamp:reload'),
+  mark: (n) => ipcRenderer.send('lamp:mark', n),
+  drm: () => ipcRenderer.invoke('lamp:drm'),
   action: (a) => ipcRenderer.send('lamp:action', a),
   openExternal: (u) => ipcRenderer.send('lamp:open-external', u),
   wbStatus: () => ipcRenderer.invoke('lamp:wb-status'),
