@@ -1051,6 +1051,7 @@
     name: i.title, artist: i.artist, album: i.album, artwork: i.artwork, duration: i.durationMs, url: i.url, raw: null });
   const love = (() => {
     const state = new Map();                        // key → true / false (unknown keys are missing)
+    const removedHere = new Set();
     const keyOf = (t) => (t.catalogId ? 's:' + t.catalogId : 'l:' + t.id);
     const LKEY = 'lamp.loved';
     let local = {};
@@ -1105,7 +1106,7 @@
     async function set(t, v, undo) {
       const k = keyOf(t), before = state.get(k);
       state.set(k, v);
-      if (v) local[k] = { ts: Date.now(), t: slim(t) }; else delete local[k];
+      if (v) { local[k] = { ts: Date.now(), t: slim(t) }; removedHere.delete(k); } else { delete local[k]; removedHere.add(k); }
       saveLocal(); paint(k);
       try {
         if (v) await api(path(k), { method: 'PUT', body: { type: 'rating', attributes: { value: 1 } } });
@@ -1119,18 +1120,49 @@
         saveLocal(); paint(k); toast(S.error + e.message);
       }
     }
-    // every loved song from your library, newest first: loved here (by time) and then the rest by date added
-    async function all() {
+    // Since iOS 17.1 a heart is a "favorite" and Apple keeps every favorite song in the library playlist
+    // "Favourite Songs" (the same list as on the iPhone). The Loved page reads that playlist page by page,
+    // which is fast; loves made here in the last minutes are added on top until Apple's list has them.
+    // Without that playlist (older accounts) it falls back to checking every library song.
+    const FAV = /^(favou?rite songs|ulubione( utwory)?|favoriten|chansons favorites|canciones favoritas|brani preferiti)$/i;
+    async function favPlaylist() {
+      let pls = myPlaylists;
+      if (!pls.length) pls = (await allPages(lib('/playlists?limit=100'), 2000)).map(norm);
+      return pls.find((p) => FAV.test(String(p.name || '').trim())) || null;
+    }
+    const ts = (t) => (local[keyOf(t)] && local[keyOf(t)].ts) || 0;
+    function localExtra(seen) {
+      const out = [];
+      for (const k in local) if (!seen.has(k) && state.get(k) === true && local[k].t) { seen.add(k); out.push(Object.assign({}, local[k].t)); }
+      return out.sort((a, b) => ts(b) - ts(a));
+    }
+    // onBatch(items, done) is called with each page as it arrives
+    async function all(onBatch) {
+      const fav = await favPlaylist().catch(() => null);
+      const seen = new Set();
+      if (fav) {
+        let next = lib(`/playlists/${fav.id}/tracks?limit=100`), first = true, n = 0;
+        while (next && n < 20000) {
+          const r = await api(next, { fresh: true });
+          const items = (r.data || []).map(norm).filter((t) => t && t.kind === 'song');
+          n += items.length;
+          const page = [];
+          for (const t of items) { const k = keyOf(t); if (seen.has(k) || removedHere.has(k)) continue; seen.add(k); state.set(k, true); page.push(t); }
+          if (first) { first = false; page.unshift(...localExtra(new Set(seen)).filter((t) => { const k = keyOf(t); if (seen.has(k)) return false; seen.add(k); return true; })); }
+          next = r.next || null;
+          onBatch(page, !next);
+        }
+        if (first) onBatch(localExtra(seen), true);
+        return;
+      }
       const idx = await libraryIndex();
       const songs = (idx.songs || []).map(norm).filter((t) => t && t.kind === 'song');
       await check(songs);
-      const seen = new Set(), out = [];
+      const out = [];
       for (const t of songs) { const k = keyOf(t); if (state.get(k) === true && !seen.has(k)) { seen.add(k); out.push(t); } }
-      for (const k in local) if (!seen.has(k) && state.get(k) === true && local[k].t) { seen.add(k); out.push(Object.assign({}, local[k].t)); }
-      const ts = (t) => (local[keyOf(t)] && local[keyOf(t)].ts) || 0;
       const added = (t) => (t.raw && t.raw.attributes && t.raw.attributes.dateAdded) || '';
-      out.sort((a, b) => (ts(b) - ts(a)) || (added(b) > added(a) ? 1 : added(b) < added(a) ? -1 : 0));
-      return out;
+      out.sort((a, b) => (added(b) > added(a) ? 1 : added(b) < added(a) ? -1 : 0));
+      onBatch(localExtra(seen).concat(out), true);
     }
     return { button, check, is, set, all, keyOf };
   })();
@@ -1157,10 +1189,9 @@
     const emptyBox = el('div', { class: 'empty', text: S.lovedEmpty, hidden: true });
     const sp = el('div', { class: 'empty', text: S.lovedLoading });
     node.append(sp, emptyBox, foot);
-    love.all().then((songs) => {
-      sp.remove();
+    love.all((songs, done) => {
       tl.add(songs); upd();
-      if (!songs.length) emptyBox.hidden = false;
+      if (done) { sp.remove(); if (!tl.all.length) emptyBox.hidden = false; }
     }).catch((e) => { sp.textContent = S.error + e.message; });
   };
 
