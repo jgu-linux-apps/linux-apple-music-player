@@ -23,6 +23,8 @@
     signInTitle: 'Witaj w Apple Music', signInText: 'Zaloguj się swoim Apple ID, aby słuchać muzyki z subskrypcji Apple Music.', signIn: 'Zaloguj się Apple ID',
     tokenErr: 'Nie udało się pobrać klucza Apple Music. Sprawdź połączenie z internetem.', retry: 'Spróbuj ponownie', loading: 'Wczytywanie…',
     empty: 'Brak elementów', noResults: 'Brak wyników', inLibrary: 'Twoja biblioteka', added: 'Dodano do biblioteki', addedTo: 'Dodano do: ', removePl: 'Usuń z playlisty', removedFrom: 'Usunięto z: ', queued: 'Dodano do kolejki',
+    loved: 'Lubię to!', love: 'Lubię to!', unlove: 'Usuń z Lubię to!', lovedAdd: 'Dodano do Lubię to!', lovedDel: 'Usunięto z Lubię to!', undo: 'Cofnij',
+    lovedEmpty: 'Kliknij serduszko przy utworze, a pojawi się tutaj.', lovedLoading: 'Sprawdzam polubione utwory…',
     copied: 'Skopiowano link', songsN: (n) => n + (n === 1 ? ' utwór' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? ' utwory' : ' utworów'),
     min: ' min', title: 'Tytuł', artist: 'Wykonawca', album: 'Album', time: 'Czas', topSongs: 'Najpopularniejsze utwory', fullAlbums: 'Albumy', singles: 'Single i EP',
     sizer: 'Przeciągnij, aby zmienić szerokość · dwuklik lub Ctrl+B chowa i pokazuje pasek',
@@ -57,6 +59,8 @@
     signInTitle: 'Welcome to Apple Music', signInText: 'Sign in with your Apple ID to listen with your Apple Music subscription.', signIn: 'Sign in with Apple ID',
     tokenErr: 'Could not get the Apple Music key. Check your internet connection.', retry: 'Try again', loading: 'Loading…',
     empty: 'Nothing here', noResults: 'No results', inLibrary: 'Your Library', added: 'Added to Library', addedTo: 'Added to: ', removePl: 'Remove from Playlist', removedFrom: 'Removed from: ', queued: 'Added to queue',
+    loved: 'Loved', love: 'Love', unlove: 'Remove from Loved', lovedAdd: 'Added to Loved', lovedDel: 'Removed from Loved', undo: 'Undo',
+    lovedEmpty: 'Click the heart next to a song and it shows up here.', lovedLoading: 'Checking your loved songs…',
     copied: 'Link copied', songsN: (n) => n + (n === 1 ? ' song' : ' songs'),
     min: ' min', title: 'Title', artist: 'Artist', album: 'Album', time: 'Time', topSongs: 'Top Songs', fullAlbums: 'Albums', singles: 'Singles & EPs',
     sizer: 'Drag to resize · double-click or Ctrl+B hides and shows the sidebar',
@@ -114,6 +118,7 @@
     mute: 'M4 9h4l5-4v14l-5-4H4zm12.3.3 1.4-1.4L20 10.2l2.3-2.3 1.4 1.4-2.3 2.3 2.3 2.3-1.4 1.4-2.3-2.3-2.3 2.3-1.4-1.4 2.3-2.3z',
     back: 'M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z',
     home: 'M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z',
+    heart: 'M12 20.5s-7.6-4.6-9.5-9.4C1.2 7.8 3.3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.5 0 5.6 3.3 4.3 6.6-1.9 4.8-9.5 9.4-9.5 9.4z',
     clock: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 3v5.4l3.6 2.1-1 1.7L11 13.6V7z',
     mic: 'M12 2a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4zm-7 9h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 5 11z',
     album: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z',
@@ -152,7 +157,11 @@
     d.appendChild(i); return d;
   }
   let toastT;
-  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+  function toast(msg, action) {
+    const t = $('#toast'); t.textContent = msg; t.classList.toggle('act', !!action);
+    if (action) t.appendChild(el('button', { text: action.label, onclick: () => { t.classList.remove('show', 'act'); action.onclick(); } }));
+    t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show', 'act'), action ? 5000 : 2200);
+  }
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   // ======================= MusicKit + API =======================
@@ -299,7 +308,7 @@
     icon(i), el('span', { text: t }));
   group('am', S.appleMusic).body.append(navItem('home', S.home, 'home'), navItem('radio', S.radio, 'radio'));
   const gLib = group('lib', S.library);
-  gLib.body.append(navItem('recent', S.recent, 'clock'), navItem('artists', S.artists, 'mic'),
+  gLib.body.append(navItem('recent', S.recent, 'clock'), navItem('loved', S.loved, 'heart'), navItem('artists', S.artists, 'mic'),
     navItem('albums', S.albums, 'album'), navItem('songs', S.songs, 'note'));
   const wbNav = el('button', { class: 'nitem wbnav', title: S.wbTitle + ' · ' + S.wbExp, onclick: () => wbSheet.open() }, icon('upload'), el('span', { text: S.wbNav }));
   gLib.body.appendChild(wbNav);
@@ -653,14 +662,23 @@
           el('div', { class: 'c title', title: t.name }, t.name, t.explicit ? el('span', { class: 'exp', text: 'E' }) : null),
           el('div', { class: 'c', text: t.artist, title: t.artist }),
           showAlbum ? el('div', { class: 'c album link', text: t.album, title: t.album, onclick: (e) => { e.stopPropagation(); goAlbumOf(t); } }) : null,
-          el('div', { class: 'd', text: t.duration ? fmt(t.duration / 1000) : '' }));
+          el('div', { class: 'd' }, love.button(t, opts.loved ? () => unloveRow(row, t) : null),
+            opts.loved ? el('button', { class: 'rmx', title: S.unlove, onclick: (e) => { e.stopPropagation(); unloveRow(row, t); } }, icon('close')) : null,
+            el('span', { text: t.duration ? fmt(t.duration / 1000) : '' })));
         row.addEventListener('click', (e) => { select(row); if (e.target.closest('.pb')) playList(all, all.indexOf(t), opts.ctx); });
         row.addEventListener('dblclick', () => playList(all, all.indexOf(t), opts.ctx));
-        row.addEventListener('contextmenu', (e) => { select(row); trackMenu(e, t, ownPl && t.lib ? () => removeFromPlaylist(t, ownPl, () => drop(row, t)) : null); });
+        row.addEventListener('contextmenu', (e) => { select(row); trackMenu(e, t, ownPl && t.lib ? () => removeFromPlaylist(t, ownPl, () => drop(row, t)) : null, opts.loved ? () => unloveRow(row, t) : null); });
         frag.appendChild(row);
       }
       list.appendChild(frag);
+      love.check(items);
       refreshNowMarks();
+    }
+    // Loved page: the row goes away at once; Undo puts it back where it was and loves the song again
+    function unloveRow(row, t) {
+      const next = row.nextSibling, i = all.indexOf(t);
+      drop(row, t);
+      love.set(t, false, () => { if (i >= 0) all.splice(Math.min(i, all.length), 0, t); list.insertBefore(row, next && next.parentNode === list ? next : null); if (opts.onChange) opts.onChange(); love.set(t, true); });
     }
     function select(row) { if (selRow) selRow.classList.remove('sel'); selRow = row; row.classList.add('sel'); }
     return { node: wrap, list, add, all };
@@ -757,7 +775,7 @@
         songAlbums.set(id, { name, artist, songs: sorted, artwork: a0.artwork, date: a0.releaseDate || '', genre: (a0.genreNames || [])[0] || '' });
         extra.push({ id, type: 'lamp-song-album', kind: 'album', lib: true, name, artist, artwork: a0.artwork, count: sorted.length, added, raw: null });
       }
-      return { albums: albums.map(norm).filter(Boolean), extra };
+      return { albums: albums.map(norm).filter(Boolean), extra, songs };
     })();
     libIdx.catch(() => { libIdx = null; });
     return libIdx;
@@ -1023,6 +1041,129 @@
     try { await api(lib(`/playlists/${pl.id}/tracks`), { method: 'POST', body: { data } }); toast(S.addedTo + pl.name); memo.clear(); } catch (e) { toast(S.error + e.message); }
   }
 
+  // ---- Loved ("Lubię to!") ----
+  // A loved song is an Apple Music rating of 1 (the heart), so it is the same on the iPhone and on
+  // music.apple.com. Songs from the catalog are rated by their catalog id, songs that exist only in your
+  // library (uploaded, not matched) by their library id. Loving a catalog song also adds it to your library,
+  // because the Loved page is built from your library. Loves made here are also kept locally with the time,
+  // so the newest ones are at the top and show at once, before Apple's library list catches up.
+  const nowTrack = (i) => ({ id: i.id, catalogId: i.catalogId || (/^\d+$/.test(i.id) ? i.id : null), lib: /^i\./.test(i.id), kind: 'song',
+    name: i.title, artist: i.artist, album: i.album, artwork: i.artwork, duration: i.durationMs, url: i.url, raw: null });
+  const love = (() => {
+    const state = new Map();                        // key → true / false (unknown keys are missing)
+    const keyOf = (t) => (t.catalogId ? 's:' + t.catalogId : 'l:' + t.id);
+    const LKEY = 'lamp.loved';
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem(LKEY) || '{}') || {}; } catch (_) { local = {}; }
+    const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify(local)); } catch (_) {} };
+    for (const k in local) state.set(k, true);
+    const path = (k) => (k[0] === 's' ? '/v1/me/ratings/songs/' : '/v1/me/ratings/library-songs/') + encodeURIComponent(k.slice(2));
+    function paint(k) {
+      const on = state.get(k) === true;
+      document.querySelectorAll(`.heart[data-k="${CSS.escape(k)}"]`).forEach((b) => { b.classList.toggle('on', on); b.title = on ? S.unlove : S.love; });
+    }
+    function button(t, onUnlove) {
+      const k = keyOf(t);
+      const b = el('button', { class: 'heart', 'data-k': k, onclick: (e) => {
+        e.stopPropagation();
+        if (state.get(k) === true && onUnlove) onUnlove(); else set(t, state.get(k) !== true);
+      } }, icon('heart'));
+      b.classList.toggle('on', state.get(k) === true); b.title = state.get(k) === true ? S.unlove : S.love;
+      return b;
+    }
+    // ask Apple for the ratings of songs we do not know yet: 50 ids per request, 4 requests at a time
+    let queued = new Map(), timer = 0, waiters = [];
+    async function fetchRatings(kind, ids) {
+      try {
+        const r = await api(`/v1/me/ratings/${kind}`, { params: { ids: ids.join(',') }, fresh: true });
+        const got = new Set();
+        for (const x of r.data || []) { const k = (kind === 'songs' ? 's:' : 'l:') + x.id; got.add(k); state.set(k, ((x.attributes || {}).value | 0) === 1); }
+        for (const id of ids) { const k = (kind === 'songs' ? 's:' : 'l:') + id; if (!got.has(k) && !local[k]) state.set(k, false); }
+      } catch (e) {
+        if (!/HTTP 404/.test(e.message)) return;    // network error: stay unknown, asked again next time
+        for (const id of ids) { const k = (kind === 'songs' ? 's:' : 'l:') + id; if (!local[k]) state.set(k, false); }
+      }
+      for (const id of ids) paint((kind === 'songs' ? 's:' : 'l:') + id);
+    }
+    async function flush() {
+      timer = 0;
+      const q = queued, ws = waiters; queued = new Map(); waiters = [];
+      const by = { songs: [], 'library-songs': [] };
+      for (const k of q.keys()) by[k[0] === 's' ? 'songs' : 'library-songs'].push(k.slice(2));
+      const jobs = [];
+      for (const kind in by) for (let i = 0; i < by[kind].length; i += 50) jobs.push([kind, by[kind].slice(i, i + 50)]);
+      const run = async () => { while (jobs.length) { const [kind, ids] = jobs.shift(); await fetchRatings(kind, ids); } };
+      await Promise.all([run(), run(), run(), run()]);
+      ws.forEach((w) => w());
+    }
+    function check(items) {
+      for (const t of items || []) { if (!t || t.kind !== 'song') continue; const k = keyOf(t); if (!state.has(k)) queued.set(k, true); }
+      return new Promise((res) => { waiters.push(res); if (!timer) timer = setTimeout(flush, 60); });
+    }
+    const is = (t) => state.get(keyOf(t)) === true;
+    const slim = (t) => ({ id: t.id, catalogId: t.catalogId || null, lib: !!t.lib, kind: 'song', name: t.name, artist: t.artist, album: t.album, artwork: t.artwork ? { url: t.artwork.url || t.artwork } : null, duration: t.duration || 0, url: t.url || '' });
+    async function set(t, v, undo) {
+      const k = keyOf(t), before = state.get(k);
+      state.set(k, v);
+      if (v) local[k] = { ts: Date.now(), t: slim(t) }; else delete local[k];
+      saveLocal(); paint(k);
+      try {
+        if (v) await api(path(k), { method: 'PUT', body: { type: 'rating', attributes: { value: 1 } } });
+        else await api(path(k), { method: 'DELETE' }).catch((e) => { if (!/HTTP 404/.test(e.message)) throw e; });
+        if (v && !t.lib && t.catalogId) await api('/v1/me/library', { method: 'POST', params: { 'ids[songs]': t.catalogId } }).catch(() => {});
+        libIdx = null;                                // the Loved page and Albums read the library again
+        toast(v ? S.lovedAdd : S.lovedDel, { label: S.undo, onclick: undo || (() => set(t, !v)) });
+      } catch (e) {
+        if (before === undefined) state.delete(k); else state.set(k, before);
+        if (before === true) local[k] = local[k] || { ts: Date.now(), t: slim(t) }; else delete local[k];
+        saveLocal(); paint(k); toast(S.error + e.message);
+      }
+    }
+    // every loved song from your library, newest first: loved here (by time) and then the rest by date added
+    async function all() {
+      const idx = await libraryIndex();
+      const songs = (idx.songs || []).map(norm).filter((t) => t && t.kind === 'song');
+      await check(songs);
+      const seen = new Set(), out = [];
+      for (const t of songs) { const k = keyOf(t); if (state.get(k) === true && !seen.has(k)) { seen.add(k); out.push(t); } }
+      for (const k in local) if (!seen.has(k) && state.get(k) === true && local[k].t) { seen.add(k); out.push(Object.assign({}, local[k].t)); }
+      const ts = (t) => (local[keyOf(t)] && local[keyOf(t)].ts) || 0;
+      const added = (t) => (t.raw && t.raw.attributes && t.raw.attributes.dateAdded) || '';
+      out.sort((a, b) => (ts(b) - ts(a)) || (added(b) > added(a) ? 1 : added(b) < added(a) ? -1 : 0));
+      return out;
+    }
+    return { button, check, is, set, all, keyOf };
+  })();
+
+  ROUTES.loved = (node) => {
+    const h = head('', node);
+    const kick = el('div', { class: 'kick', text: S.playlistK });
+    let tl;
+    const upd = () => { kick.textContent = `${S.playlistK} · ${S.songsN(tl.all.length)}`; const ms = tl.all.reduce((x, t) => x + (t.duration || 0), 0); foot.textContent = `${S.songsN(tl.all.length)}, ${Math.round(ms / 60000)}${S.min}`; };
+    tl = trackList([], { loved: true, ctx: 'library-songs', onChange: () => { upd(); if (!tl.all.length) emptyBox.hidden = false; } });
+    const shuffled = () => { const a = tl.all.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    node.appendChild(el('div', { class: 'hero loved' },
+      el('div', { class: 'art lovedart' }, icon('heart')),
+      el('div', { class: 'info' },
+        kick,
+        el('h1', { text: S.loved }),
+        el('div', { class: 'meta' }),
+        el('div', { class: 'btns' },
+          el('button', { class: 'btn', onclick: () => playList(tl.all, 0, null, false) }, icon('play'), S.play),
+          el('button', { class: 'btn sec', onclick: () => playList(shuffled(), 0, null, true) }, icon('shuffle'), S.shuffle)))));
+    node.appendChild(tl.node);
+    headFilter(h, tl.list);
+    const foot = el('div', { class: 'foot' });
+    const emptyBox = el('div', { class: 'empty', text: S.lovedEmpty, hidden: true });
+    const sp = el('div', { class: 'empty', text: S.lovedLoading });
+    node.append(sp, emptyBox, foot);
+    love.all().then((songs) => {
+      sp.remove();
+      tl.add(songs); upd();
+      if (!songs.length) emptyBox.hidden = false;
+    }).catch((e) => { sp.textContent = S.error + e.message; });
+  };
+
   // ---- context menus ----
   const ctx = $('#ctx');
   function menu(e, items) {
@@ -1046,7 +1187,7 @@
   document.addEventListener('click', (e) => { if (!ctx.contains(e.target)) closeMenu(); });
   window.addEventListener('blur', closeMenu);
   const copy = (u) => { navigator.clipboard.writeText(u).then(() => toast(S.copied)).catch(() => {}); };
-  function trackMenu(e, t, remove) {
+  function trackMenu(e, t, remove, unlove) {
     const editable = myPlaylists.filter((p) => p.canEdit);
     menu(e, [
       { label: S.play, onclick: () => playItem(t) },
@@ -1056,6 +1197,7 @@
       !t.lib && t.catalogId ? { label: S.addLib, onclick: () => addToLibrary(t) } : null,
       editable.length ? { label: S.addPl, sub: editable.map((p) => ({ label: p.name, onclick: () => addToPlaylist(t, p) })) } : null,
       remove ? { label: S.removePl, onclick: remove } : null,
+      love.is(t) ? { label: S.unlove, onclick: unlove || (() => love.set(t, false)) } : { label: S.love, onclick: () => love.set(t, true) },
       { label: S.goAlbum, onclick: () => goAlbumOf(t) },
       t.url ? { label: S.copyLink, onclick: () => copy(t.url) } : null
     ]);
@@ -1069,6 +1211,7 @@
       it.kind !== 'station' ? { label: S.playLater, onclick: () => mk.playLater({ [k]: it.id }).then(() => toast(S.queued)).catch(() => toast(S.playErr)) } : null,
       !it.lib && it.kind !== 'station' && it.kind !== 'artist' ? '-' : null,
       !it.lib && it.kind !== 'station' && it.kind !== 'artist' ? { label: S.addLib, onclick: () => addToLibrary(it) } : null,
+      it.kind === 'song' ? (love.is(it) ? { label: S.unlove, onclick: () => love.set(it, false) } : { label: S.love, onclick: () => love.set(it, true) }) : null,
       it.url ? { label: S.copyLink, onclick: () => copy(it.url) } : null
     ].filter((x, i, arr) => x || false));
   }
@@ -1077,7 +1220,8 @@
   const bar = $('#bar');
   const npArt = el('div', { class: 'art' });
   const npT1 = el('div', { class: 't1', text: S.nothing }), npT2 = el('div', { class: 't2' });
-  const np = el('div', { class: 'np', title: S.cover, onclick: () => cover.open(true) }, npArt, el('div', { class: 'tt' }, npT1, npT2));
+  const npLove = el('span', { class: 'nplove' });
+  const np = el('div', { class: 'np', title: S.cover, onclick: () => cover.open(true) }, npArt, el('div', { class: 'tt' }, npT1, npT2), npLove);
   const bShuf = el('button', { class: 'ib sm', title: S.shuffle, onclick: () => cmd('shuffle', !mk.shuffleMode) }, icon('shuffle'));
   const bPrev = el('button', { class: 'ib', title: S.prev, onclick: () => cmd('previous') }, icon('prev'));
   const bPlay = el('button', { class: 'ib big', title: S.play, onclick: () => cmd('toggle') }, icon('play'));
@@ -1163,6 +1307,8 @@
       npT1.textContent = i ? i.title : S.nothing;
       npT2.textContent = '';
       if (i) npT2.append(el('span', { class: 'ar', text: i.artist }), i.album ? el('span', { class: 'al' }, el('span', { class: 'sep', text: i.artist ? ' — ' : '' }), i.album) : null);
+      npLove.textContent = ''; if (i) npLove.appendChild(love.button(nowTrack(i)));
+      cover.setLove(i ? nowTrack(i) : null);
       refreshNowMarks();
       if (queue.isOpen()) queue.render();
     }
@@ -1274,9 +1420,10 @@
     const cVol = el('input', { type: 'range', min: 0, max: 100, value: 80 });
     const bL = el('button', { class: 'top', title: S.lyrics, onclick: () => toggleLyrics() }, icon('lyrics'));
     const bX = el('button', { class: 'top', title: S.close, onclick: () => open(false) }, icon('close'));
+    const cLove = el('span', { class: 'clove' });
     const lyrBox = el('div', { class: 'lyrics' }), lyrInner = el('div', { class: 'lyrinner' }); lyrBox.appendChild(lyrInner);
     const stage = el('div', { class: 'stage' },
-      el('div', { class: 'left' }, art, el('div', {}, title, sub), el('div', { class: 'seek' }, cCur, range, cDur),
+      el('div', { class: 'left' }, art, el('div', { class: 'ctt' }, el('div', { class: 'ctx2' }, title, sub), cLove), el('div', { class: 'seek' }, cCur, range, cDur),
         el('div', { class: 'ctrls' }, cShuf, el('button', { class: 'ib', onclick: () => cmd('previous') }, icon('prev')), cPlay, el('button', { class: 'ib', onclick: () => cmd('next') }, icon('next')), cRep),
         el('div', { class: 'vol' }, icon('vol'), cVol)),
       lyrBox);
@@ -1353,13 +1500,15 @@
       if (document.activeElement !== cVol) { cVol.value = Math.round(st.volume * 100); setFill(cVol); }
       loadLyrics();
     }
-    return { open, update, isOpen: () => isOpen };
+    function setLove(t) { cLove.textContent = ''; if (t) cLove.appendChild(love.button(t)); }
+    return { open, update, setLove, isOpen: () => isOpen };
   })();
 
   // ======================= keyboard =======================
   document.addEventListener('keydown', (e) => {
     const typing = e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';
     if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) { e.preventDefault(); cover.open(!cover.isOpen()); }
+    else if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); const i = nowInfo(); if (i) { const t = nowTrack(i); love.set(t, !love.is(t)); } }
     else if (e.key === 'Escape') { if (cover.isOpen()) cover.open(false); else if (queue.isOpen()) queue.toggle(false); closeMenu(); }
     else if (e.ctrlKey && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); qInput.focus(); qInput.select(); }
     else if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); back(); }

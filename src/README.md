@@ -1,6 +1,6 @@
 # Linux Apple Music Player
 
-**Version 0.5.5 — 2026-11-22**
+**Version 1.0.0 — 2026-11-30**
 
 A fast, lightweight Apple Music player for Ubuntu. It has its own interface built directly on the Apple Music API; Apple's heavy web player is not loaded. Audio plays through Apple's MusicKit with Widevine, so full-length songs work with your subscription.
 
@@ -15,11 +15,12 @@ A fast, lightweight Apple Music player for Ubuntu. It has its own interface buil
 - Library: recently added, artists, albums, songs (infinite scroll) and your playlists in the sidebar
 - Album, playlist and artist pages (top songs, albums, singles)
 - Search in Apple Music or in your library (Ctrl+F)
-- Right-click menu: play next, play later, add to library, add to playlist, go to album, copy link
+- **Loved** (in Polish **Lubię to!**): a heart on every song — in song lists, the player bar, the cover view and the right-click menu (Ctrl+L for the playing song). Loved songs have their own page in the sidebar that works like a playlist: Play, Shuffle, Search, newest loves first. Remove a song with the heart, the × on its row or the right-click menu; **Undo** brings it back. A heart is an Apple Music rating, so it is the same on your iPhone
+- Right-click menu: play next, play later, add to library, add to playlist, love / remove from Loved, go to album, copy link
 - Queue panel with history; click a song to jump to it
 - Cover view: large artwork, blurred background, all controls (Ctrl+Shift+L or click the song in the player bar)
 - Synced lyrics in the cover view; click a line to jump to it
-- Keyboard: Space play/pause, Ctrl+←/→ previous/next, Alt+← back, Esc closes panels
+- Keyboard: Space play/pause, Ctrl+←/→ previous/next, Ctrl+L love / unlove the playing song, Alt+← back, Esc closes panels
 - Tray icon in the app's own style, light or dark following the system theme
 - Tray menu with icons: the current song with a small album cover, play/pause, next, previous, cover view, Settings…
 - Mouse wheel over the tray icon changes the volume
@@ -106,6 +107,7 @@ The app uses the public access key of Apple's own web player, as other third-par
 
 ## Version history
 
+- **1.0.0**: **Loved** (Lubię to!): love any song with the heart in song lists, the player bar, the cover view, the right-click menu or with Ctrl+L. The new **Loved** page in the sidebar (under Recently Added) lists your loved songs, newest first, and plays them like a playlist (Play, Shuffle, Search). Remove songs with the heart, the × on the row or the right-click menu; the message that follows has **Undo**. Hearts are Apple Music ratings, so they match your iPhone and music.apple.com; loving a song that is not in your library adds it there. If Apple refuses a change, the heart goes back and you get a message.
 - **0.5.5**: a small see-through **Search** field at the top of Albums, Artists and Songs filters the list as you type (several words must all match, accents ignored, Esc clears). The tray menu is shorter and has icons: the song, Play/Pause, Next, Previous, Cover view, Show window, **Settings…** and Quit — themes, layout, notifications and the other options are in Settings.
 - **0.5.4**: the artist page no longer shows "Error: HTTP 404" under Your Library: your albums of the artist come from your library (including albums that exist only through their songs), and the section is left out when there are none. Recently Added includes such song albums too and is sorted by the date you added things, newest first.
 - **0.5.3**: the numbers left the sidebar; Artists, Albums and Songs show their count small next to the page title instead (Albums counts the albums built from songs too).
