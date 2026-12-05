@@ -364,6 +364,8 @@ function rebuildTray() {
   const visible = win && win.isVisible();
   const tpl = [
     { label: short, enabled: !!m, icon: m ? coverPng : null, click: () => showWindow() },
+    // heart for the playing song (state comes from the window; a click runs the same code as Ctrl+L)
+    { label: player.loved ? T.unlove : T.love, enabled: !!m, iconName: player.loved ? 'heart-filled-symbolic' : 'emblem-favorite-symbolic', click: () => send('love') },
     { type: 'separator' },
     { label: playing ? T.pause : T.play, iconName: playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic', click: () => send('toggle') },
     { label: T.next, iconName: 'media-skip-forward-symbolic', click: () => send('next') },
@@ -493,11 +495,11 @@ ipcMain.on('lamp:open-external', (_e, url) => { if (/^https:\/\//.test(url)) she
 ipcMain.on('lamp:state', async (_e, s) => {
   if (!s || typeof s !== 'object') return;
   const now = Date.now(); const elapsed = (now - lastPosAt) / 1000; lastPosAt = now;
-  const prevId = player.meta && player.meta.id, prevStatus = player.status;
+  const prevId = player.meta && player.meta.id, prevStatus = player.status, prevLoved = !!player.loved;
   player = {
     status: s.status === 'playing' ? 'Playing' : s.status === 'paused' ? 'Paused' : 'Stopped',
     meta: s.meta || null, position: +s.position || 0, duration: +s.duration || 0,
-    volume: typeof s.volume === 'number' ? s.volume : 1, shuffle: !!s.shuffle, repeat: s.repeat | 0
+    volume: typeof s.volume === 'number' ? s.volume : 1, shuffle: !!s.shuffle, repeat: s.repeat | 0, loved: !!s.loved
   };
   const m = player.meta;
   const artFile = m ? await cacheArtwork(m.artUrl, m.id) : null;
@@ -516,7 +518,7 @@ ipcMain.on('lamp:state', async (_e, s) => {
     });
   }
   if (win) win.setTitle(m ? `${m.title}${m.artist ? ' — ' + m.artist : ''} · ${APP_NAME}` : APP_NAME);
-  if ((m && m.id) !== prevId || player.status !== prevStatus) rebuildTray();
+  if ((m && m.id) !== prevId || player.status !== prevStatus || player.loved !== prevLoved) rebuildTray();
 });
 
 // ---------- lifecycle ----------

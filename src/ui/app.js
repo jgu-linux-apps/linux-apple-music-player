@@ -757,33 +757,79 @@
     return out;
   }
   const lkey = (x) => String(x || '').trim().toLowerCase();
-  let libIdx = null, libIdxAt = 0;
+  // The index is kept in IndexedDB, so Albums, Recently Added and the artist page show it at once after a
+  // start. A cheap signature (album and song totals, newest added item) is checked in the background and the
+  // whole library is read again only when it changed, or when the saved copy is older than a day.
+  let libIdx = null, libIdxAt = 0, libSig = '', libBusy = null;
+  const idb = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('lamp-library', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); };
+    }));
+    const tx = (mode, fn) => open().then((db) => new Promise((res, rej) => {
+      const t = db.transaction('kv', mode); const q = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+    }));
+    return { get: (k) => tx('readonly', (st) => st.get(k)), put: (k, v) => tx('readwrite', (st) => st.put(v, k)) };
+  })();
+  const IDX_KEY = 'index';                        // sign-out clears the whole storage, IndexedDB included
+  const hashStr = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+  function buildIndex(albums, songs) {
+    const names = new Set(albums.map((r) => lkey(r.attributes && r.attributes.name)));
+    const groups = new Map();
+    for (const r of songs) {
+      const a = r.attributes || {};
+      if (!a.albumName || names.has(lkey(a.albumName))) continue;
+      const g = groups.get(a.albumName) || { songs: [], artists: new Map() };
+      g.songs.push(r); g.artists.set(a.artistName, (g.artists.get(a.artistName) || 0) + 1);
+      groups.set(a.albumName, g);
+    }
+    const extra = [];
+    for (const [name, g] of groups) {
+      const artist = [...g.artists.entries()].sort((x, y) => y[1] - x[1])[0][0] || '';
+      const sorted = g.songs.slice().sort((x, y) => ((x.attributes.discNumber || 1) - (y.attributes.discNumber || 1)) || ((x.attributes.trackNumber || 0) - (y.attributes.trackNumber || 0)));
+      const id = 'sa.' + hashStr(name) + '.' + encodeURIComponent(name).slice(0, 40);   // stable across rebuilds
+      const a0 = sorted[0].attributes;
+      const added = sorted.reduce((m, r) => (r.attributes.dateAdded && r.attributes.dateAdded > m ? r.attributes.dateAdded : m), '');
+      songAlbums.set(id, { name, artist, songs: sorted, artwork: a0.artwork, date: a0.releaseDate || '', genre: (a0.genreNames || [])[0] || '' });
+      extra.push({ id, type: 'lamp-song-album', kind: 'album', lib: true, name, artist, artwork: a0.artwork, count: sorted.length, added, raw: null });
+    }
+    return { albums: albums.map(norm).filter(Boolean), extra, songs };
+  }
+  async function libSignature() {
+    const one = (u) => api(lib(u), { fresh: true }).catch(() => ({}));
+    const [a, s, r] = await Promise.all([one('/albums?limit=1'), one('/songs?limit=1'), one('/recently-added?limit=1')]);
+    const tot = (x) => (x.meta && x.meta.total != null ? x.meta.total : '?');
+    return [tot(a), tot(s), ((r.data || [])[0] || {}).id || ''].join('|');
+  }
+  // reads the library again when the signature changed (or always with force); resolves to the new index or null
+  function refreshIndex(force) {
+    if (libBusy) return libBusy;
+    libBusy = (async () => {
+      const sig = await libSignature();
+      if (!force && sig === libSig) return null;
+      const [albums, songs] = await Promise.all([allPages(lib('/albums?limit=100'), 5000), allPages(lib('/songs?limit=100'), 20000)]);
+      const ix = buildIndex(albums, songs);
+      libSig = sig; libIdx = Promise.resolve(ix); libIdxAt = Date.now();
+      idb.put(IDX_KEY, { sig, at: Date.now(), albums, songs }).catch((e) => console.warn('index save', e));
+      return ix;
+    })().finally(() => { libBusy = null; });
+    return libBusy;
+  }
   function libraryIndex() {
     if (libIdx && Date.now() - libIdxAt < 60000) return libIdx;
+    if (libIdx) { libIdxAt = Date.now(); refreshIndex(false).catch(() => {}); return libIdx; }   // serve, check in the background
     libIdxAt = Date.now();
     libIdx = (async () => {
-      const [albums, songs] = await Promise.all([allPages(lib('/albums?limit=100'), 5000), allPages(lib('/songs?limit=100'), 20000)]);
-      const names = new Set(albums.map((r) => lkey(r.attributes && r.attributes.name)));
-      const groups = new Map();
-      for (const r of songs) {
-        const a = r.attributes || {};
-        if (!a.albumName || names.has(lkey(a.albumName))) continue;
-        const g = groups.get(a.albumName) || { songs: [], artists: new Map() };
-        g.songs.push(r); g.artists.set(a.artistName, (g.artists.get(a.artistName) || 0) + 1);
-        groups.set(a.albumName, g);
+      const c = await idb.get(IDX_KEY).catch(() => null);
+      if (c && Array.isArray(c.albums) && Array.isArray(c.songs)) {
+        libSig = c.sig || '';
+        refreshIndex(Date.now() - (c.at || 0) > 86400000).catch(() => {});
+        return buildIndex(c.albums, c.songs);
       }
-      const extra = [];
-      let n = 0;
-      for (const [name, g] of groups) {
-        const artist = [...g.artists.entries()].sort((x, y) => y[1] - x[1])[0][0] || '';
-        const sorted = g.songs.slice().sort((x, y) => ((x.attributes.discNumber || 1) - (y.attributes.discNumber || 1)) || ((x.attributes.trackNumber || 0) - (y.attributes.trackNumber || 0)));
-        const id = 'sa.' + (n++) + '.' + encodeURIComponent(name).slice(0, 40);
-        const a0 = sorted[0].attributes;
-        const added = sorted.reduce((m, r) => (r.attributes.dateAdded && r.attributes.dateAdded > m ? r.attributes.dateAdded : m), '');
-        songAlbums.set(id, { name, artist, songs: sorted, artwork: a0.artwork, date: a0.releaseDate || '', genre: (a0.genreNames || [])[0] || '' });
-        extra.push({ id, type: 'lamp-song-album', kind: 'album', lib: true, name, artist, artwork: a0.artwork, count: sorted.length, added, raw: null });
-      }
-      return { albums: albums.map(norm).filter(Boolean), extra, songs };
+      return (await refreshIndex(true)) || libIdx;
     })();
     libIdx.catch(() => { libIdx = null; });
     return libIdx;
@@ -796,17 +842,23 @@
     const pad = el('div', { class: 'pad' }); node.appendChild(pad);
     const grid = el('div', { class: 'grid' }); pad.appendChild(grid);
     const sp = spinner(); pad.appendChild(sp);
-    (async () => {
-      const [rec, idx] = await Promise.all([api(lib('/recently-added?limit=25'), { fresh: true }).catch(() => ({ data: [] })), libraryIndex().catch(() => null)]);
-      sp.remove();
-      const items = (rec.data || []).map(norm).filter(Boolean);
+    // Apple's list shows first; the song albums join it (in date order) when the library index is ready
+    let items = [], extra = [];
+    const paint = () => {
       const seen = new Set(items.map((i) => lkey(i.name)));
       const oldest = items.length >= 25 ? items.map(addedOf).filter(Boolean).sort()[0] || '' : '';
-      if (idx) idx.extra.forEach((x) => { if (!seen.has(lkey(x.name)) && (!oldest || x.added >= oldest)) items.push(x); });
-      items.sort((x, y) => (addedOf(y) > addedOf(x) ? 1 : addedOf(y) < addedOf(x) ? -1 : 0));
-      if (!items.length) { pad.appendChild(el('div', { class: 'empty', text: S.empty })); return; }
-      const f = document.createDocumentFragment(); items.forEach((i) => f.appendChild(card(i))); grid.appendChild(f);
-    })();
+      const all = items.concat(extra.filter((x) => !seen.has(lkey(x.name)) && (!oldest || x.added >= oldest)));
+      all.sort((x, y) => (addedOf(y) > addedOf(x) ? 1 : addedOf(y) < addedOf(x) ? -1 : 0));
+      grid.textContent = ''; pad.querySelectorAll('.empty').forEach((e) => e.remove());
+      if (!all.length) { pad.appendChild(el('div', { class: 'empty', text: S.empty })); return; }
+      const f = document.createDocumentFragment(); all.forEach((i) => f.appendChild(card(i))); grid.appendChild(f);
+    };
+    const pIdx = libraryIndex().then((idx) => { extra = idx.extra; }).catch(() => {});
+    api(lib('/recently-added?limit=25'), { fresh: true }).catch(() => ({ data: [] })).then((rec) => {
+      items = (rec.data || []).map(norm).filter(Boolean);
+      sp.remove(); if (items.length) paint();
+      return pIdx;
+    }).then(() => { sp.remove(); if (extra.length || !items.length) paint(); });
   };
 
   // Albums: Apple's list (scrolls on) plus the song albums at the end.
@@ -1070,6 +1122,7 @@
     function paint(k) {
       const on = state.get(k) === true;
       document.querySelectorAll(`.heart[data-k="${CSS.escape(k)}"]`).forEach((b) => { b.classList.toggle('on', on); b.title = on ? S.unlove : S.love; });
+      const i = nowInfo(); if (i && keyOf(nowTrack(i)) === k) setTimeout(() => publish(true), 0);   // tray heart
     }
     function button(t, onUnlove) {
       const k = keyOf(t);
@@ -1294,6 +1347,7 @@
     if (name === 'settings') { prefs.sync(arg); return; }
     if (name === 'openSettings') { prefs.open(); return; }
     if (name === 'winboat') { wbSheet.update(arg); return; }
+    if (name === 'love') { const i = nowInfo(); if (i) { const t = nowTrack(i); love.set(t, !love.is(t)); } return; }
     if (!mk) return;
     try {
       switch (name) {
@@ -1335,7 +1389,8 @@
       status,
       meta: i ? { id: i.id, title: i.title, artist: i.artist, album: i.album, artUrl: artUrl(i.artwork, 300).replace('webp', 'jpg'), durationMs: i.durationMs, url: i.url } : null,
       position: mk ? mk.currentPlaybackTime || 0 : 0, duration: mk ? mk.currentPlaybackDuration || 0 : 0,
-      volume: mk ? mk.volume : 1, shuffle: !!(mk && mk.shuffleMode), repeat: mk ? mk.repeatMode | 0 : 0
+      volume: mk ? mk.volume : 1, shuffle: !!(mk && mk.shuffleMode), repeat: mk ? mk.repeatMode | 0 : 0,
+      loved: i ? love.is(nowTrack(i)) : false
     };
     window.lamp.state(st);
     // bar

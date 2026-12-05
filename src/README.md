@@ -1,6 +1,6 @@
 # Linux Apple Music Player
 
-**Version 1.0.2 — 2026-11-30**
+**Version 1.0.3 — 2026-12-05**
 
 A fast, lightweight Apple Music player for Ubuntu. It has its own interface built directly on the Apple Music API; Apple's heavy web player is not loaded. Audio plays through Apple's MusicKit with Widevine, so full-length songs work with your subscription.
 
@@ -22,7 +22,7 @@ A fast, lightweight Apple Music player for Ubuntu. It has its own interface buil
 - Synced lyrics in the cover view; click a line to jump to it
 - Keyboard: Space play/pause, Ctrl+←/→ previous/next, Ctrl+L love / unlove the playing song, Alt+← back, Esc closes panels
 - Tray icon in the app's own style, light or dark following the system theme
-- Tray menu with icons: the current song with a small album cover, play/pause, next, previous, cover view, Settings…
+- Tray menu with icons: the current song with a small album cover, a heart to love or unlove it, play/pause, next, previous, cover view, Settings…
 - Mouse wheel over the tray icon changes the volume
 - Closing the window hides it to the tray; quit from the tray menu
 - Ubuntu media controls (MPRIS): song, cover and controls in the top-bar menu and lock screen
@@ -107,6 +107,7 @@ The app uses the public access key of Apple's own web player, as other third-par
 
 ## Version history
 
+- **1.0.3**: a heart in the tray menu loves or unloves the playing song (with the same Undo as in the window). Albums and Recently Added open at once: the list of albums built from your library is saved on disk, and in the background a quick check reads the whole library again only when something changed (or once a day). Recently Added shows Apple's list first and adds the song albums when they are ready.
 - **1.0.2**: faster start: the splash shows at once and the window with your library appears about 2 seconds sooner, because Widevine gets ready in the background (playback waits for it, so full songs still play). MusicKit downloads while the token is checked, and on Home each row shows as soon as it arrives instead of waiting for the slow recommendations. Each start writes how long its steps took to `~/.cache/linux-apple-music-player/startup.log`.
 - **1.0.1**: the Loved page reads Apple's **Favourite Songs** playlist (the favorites from your iPhone, iOS 17.1 and later), page by page, so it shows all of them and starts at once instead of checking every song in your library.
 - **1.0.0**: **Loved** (Lubię to!): love any song with the heart in song lists, the player bar, the cover view, the right-click menu or with Ctrl+L. The new **Loved** page in the sidebar (under Recently Added) lists your loved songs, newest first, and plays them like a playlist (Play, Shuffle, Search). Remove songs with the heart, the × on the row or the right-click menu; the message that follows has **Undo**. Hearts are Apple Music ratings, so they match your iPhone and music.apple.com; loving a song that is not in your library adds it there. If Apple refuses a change, the heart goes back and you get a message.

@@ -1,8 +1,8 @@
 {
   "name": "linux-apple-music-player",
   "productName": "Linux Apple Music Player",
-  "version": "1.0.2",
-  "releaseDate": "2026-11-30",
+  "version": "1.0.3",
+  "releaseDate": "2026-12-05",
   "description": "Lightweight Apple Music player for Ubuntu with tray, MPRIS media controls, notifications, cover view and synced lyrics.",
   "main": "main.js",
   "desktopName": "linux-apple-music-player.desktop",
