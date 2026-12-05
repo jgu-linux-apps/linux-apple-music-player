@@ -352,9 +352,14 @@
   async function fillFolder(box, id) {
     const items = await fetchAll(lib(`/playlist-folders/${id}/children?limit=100`));
     box.textContent = '';
-    for (const r of items) box.appendChild(isFolder(r) ? folderItem(r) : plItem(norm(r)));
+    for (const r of items.filter(inSidebar)) box.appendChild(isFolder(r) ? folderItem(r) : plItem(norm(r)));
     markNav();
   }
+  // Apple's "Favourite Songs" playlist is what the Loved page shows, so the sidebar leaves it out
+  const FAV_RE = /^(favou?rite songs|ulubione( utwory)?|favoriten|chansons favorites|canciones favoritas|brani preferiti)$/i;
+  const isFavPl = (name) => FAV_RE.test(String(name || '').trim());
+  const inSidebar = (r) => isFolder(r) || !isFavPl((r.attributes || {}).name);
+  let homeMarked = false;  // startup.log times only the first Home after start
   async function loadPlaylists() {
     try {
       const out = (await fetchAll(lib('/playlists?limit=100'))).map(norm);
@@ -364,8 +369,8 @@
       let root = [];
       try { root = await fetchAll(lib('/playlist-folders/p.playlistsroot/children?limit=100')); } catch (_) {}
       plBox.textContent = '';
-      if (root.some(isFolder)) for (const r of root) plBox.appendChild(isFolder(r) ? folderItem(r) : plItem(norm(r)));
-      else for (const p of out) plBox.appendChild(plItem(p));
+      if (root.some(isFolder)) for (const r of root.filter(inSidebar)) plBox.appendChild(isFolder(r) ? folderItem(r) : plItem(norm(r)));
+      else for (const p of out) if (!isFavPl(p.name)) plBox.appendChild(plItem(p));
       markNav();
     } catch (e) { console.warn('playlists', e); }
   }
@@ -701,8 +706,7 @@
       if (!items || !items.length) return;
       slot.appendChild(el('div', { class: 'section' }, el('h2', { text: title }), el('div', { class: 'row' }, items.map((i) => card(i)))));
     };
-    let shown = false;
-    const first = () => { if (!shown) { shown = true; mark('home shown'); } };
+    const first = () => { if (!homeMarked) { homeMarked = true; mark('home shown'); } };
     const jobs = [
       api('/v1/me/recent/played?limit=10').then((r) => { fill(slots[0], S.recentlyPlayed, (r.data || []).map(norm)); first(); }),
       api('/v1/me/history/heavy-rotation?limit=10').then((r) => { fill(slots[1], S.heavy, (r.data || []).map(norm)); first(); }),
@@ -1185,11 +1189,10 @@
     // "Favourite Songs" (the same list as on the iPhone). The Loved page reads that playlist page by page,
     // which is fast; loves made here in the last minutes are added on top until Apple's list has them.
     // Without that playlist (older accounts) it falls back to checking every library song.
-    const FAV = /^(favou?rite songs|ulubione( utwory)?|favoriten|chansons favorites|canciones favoritas|brani preferiti)$/i;
     async function favPlaylist() {
       let pls = myPlaylists;
       if (!pls.length) pls = (await allPages(lib('/playlists?limit=100'), 2000)).map(norm);
-      return pls.find((p) => FAV.test(String(p.name || '').trim())) || null;
+      return pls.find((p) => isFavPl(p.name)) || null;
     }
     const ts = (t) => (local[keyOf(t)] && local[keyOf(t)].ts) || 0;
     function localExtra(seen) {
