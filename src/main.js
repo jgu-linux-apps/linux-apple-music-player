@@ -355,24 +355,38 @@ function applyAutostart() {
     if (cur !== entry) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, entry); }
   } catch (e) { console.warn('autostart', e); }
 }
-// Tray menu: the song line always has the same number of characters, so the menu keeps its width;
-// a longer title scrolls (marquee) while the menu is open.
-const TRAY_COLS = 44;
+// Tray menu: the panel sizes the menu to its widest row and the font is proportional, so a scrolling title
+// would change the menu's width on every step. Instead the Settings… row (its text never changes) is padded with en spaces (exactly
+// 0.5 em each) to a fixed width, and the title shows only as many characters as surely fit under it
+// (widths estimated on the generous side). The widest row never changes, so the menu stays put.
+const TRAY_TITLE_EM = 20, TRAY_ROW_EM = 22;
+function emOf(ch) {
+  if (/[iIl.,:;'|!`\u2002]/.test(ch)) return 0.32;
+  if (/[ fjrt()\[\]{}"\-]/.test(ch)) return 0.42;
+  if (/[MW]/.test(ch)) return 1.0;
+  if (/[mw@%]/.test(ch)) return 0.92;
+  if (/[A-Z&]/.test(ch)) return 0.74;
+  if (/[a-z0-9]/.test(ch)) return 0.6;
+  if (/[\u2E80-\uFFEF]/.test(ch) || ch.length > 1) return 1.1;   // CJK, emoji
+  return 0.7;
+}
+const emWidth = (t) => [...t].reduce((n, c) => n + emOf(c), 0);
+function padRow(label) { return label + '\u2002'.repeat(Math.max(0, Math.ceil((TRAY_ROW_EM - emWidth(label)) / 0.5))); }
 let trayMarquee = { text: '', pos: 0, timer: null, stopAt: 0 };
+const trayLong = (label) => emWidth(label) > TRAY_TITLE_EM;
 function trayLine(label) {
-  const pad = (t) => t + '\u2002'.repeat(Math.max(0, TRAY_COLS - [...t].length));   // en spaces keep short titles wide
-  const chars = [...label];
-  if (chars.length <= TRAY_COLS) return pad(label);
-  const loop = chars.concat([...'   •   ']);
-  const out = []; for (let i = 0; i < TRAY_COLS; i++) out.push(loop[(trayMarquee.pos + i) % loop.length]);
-  return out.join('');
+  if (!trayLong(label)) return label;
+  const loop = [...label, ...'   •   '];
+  let out = '', w = 0;
+  for (let i = 0; i < loop.length; i++) { const c = loop[(trayMarquee.pos + i) % loop.length]; w += emOf(c); if (w > TRAY_TITLE_EM) break; out += c; }
+  return out;
 }
 function trayMenuOpen(open) {
   clearInterval(trayMarquee.timer); trayMarquee.timer = null;
   if (!open) { trayMarquee.pos = 0; rebuildTray(); return; }
   trayMarquee.stopAt = Date.now() + 60000;            // some panels never report "closed"
   trayMarquee.timer = setInterval(() => {
-    if (Date.now() > trayMarquee.stopAt || [...trayMarquee.text].length <= TRAY_COLS) { trayMenuOpen(false); return; }
+    if (Date.now() > trayMarquee.stopAt || !trayLong(trayMarquee.text)) { trayMenuOpen(false); return; }
     trayMarquee.pos = (trayMarquee.pos + 1) % ([...trayMarquee.text].length + 7);
     rebuildTray();
   }, 250);
@@ -401,7 +415,7 @@ function rebuildTray() {
   const m = player.meta;
   const label = m ? `${m.title}${m.artist ? ' — ' + m.artist : ''}` : T.nothingPlaying;
   if (label !== trayMarquee.text) { trayMarquee.text = label; trayMarquee.pos = 0; }
-  const short = sni ? trayLine(label) : (label.length > TRAY_COLS ? label.slice(0, TRAY_COLS - 1) + '…' : label);
+  const short = sni ? trayLine(label) : (label.length > 44 ? label.slice(0, 43) + '…' : label);
   const visible = win && win.isVisible();
   const tpl = [
     { label: short, enabled: !!m, icon: m ? coverPng : null, click: () => showWindow() },
@@ -415,7 +429,7 @@ function rebuildTray() {
     { label: T.coverView, iconName: 'view-fullscreen-symbolic', click: () => { showWindow(); send('cover', true); } },
     { label: visible ? T.hide : T.show, iconName: visible ? 'window-minimize-symbolic' : 'window-restore-symbolic', click: () => (visible ? win.hide() : showWindow()) },
     // themes, layout, notifications, start-up and sign-out live in Settings
-    { label: T.settings + '…', iconName: 'emblem-system-symbolic', click: () => { showWindow(); send('openSettings'); } },
+    { label: padRow(T.settings + '…'), iconName: 'emblem-system-symbolic', click: () => { showWindow(); send('openSettings'); } },
     { type: 'separator' },
     { label: T.quit, iconName: 'application-exit-symbolic', click: () => { quitting = true; app.quit(); } }
   ];

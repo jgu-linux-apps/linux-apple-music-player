@@ -1,6 +1,6 @@
 # Linux Apple Music Player
 
-**Version 1.0.4 — 2026-12-05**
+**Version 1.0.5 — 2026-12-05**
 
 A fast, lightweight Apple Music player for Ubuntu. It has its own interface built directly on the Apple Music API; Apple's heavy web player is not loaded. Audio plays through Apple's MusicKit with Widevine, so full-length songs work with your subscription.
 
@@ -107,6 +107,7 @@ The app uses the public access key of Apple's own web player, as other third-par
 
 ## Version history
 
+- **1.0.5**: the tray menu no longer shifts while a long song title scrolls: only the title line moves, the menu keeps one width.
 - **1.0.4**: the tray menu keeps the same width for every song; a long title scrolls while the menu is open. The heart in the tray menu is an outline when the song is not loved and filled when it is.
 - **1.0.3**: a heart in the tray menu loves or unloves the playing song (with the same Undo as in the window). Albums and Recently Added open at once: the list of albums built from your library is saved on disk, and in the background a quick check reads the whole library again only when something changed (or once a day). Recently Added shows Apple's list first and adds the song albums when they are ready.
 - **1.0.2**: faster start: the splash shows at once and the window with your library appears about 2 seconds sooner, because Widevine gets ready in the background (playback waits for it, so full songs still play). MusicKit downloads while the token is checked, and on Home each row shows as soon as it arrives instead of waiting for the slow recommendations. Each start writes how long its steps took to `~/.cache/linux-apple-music-player/startup.log`.
