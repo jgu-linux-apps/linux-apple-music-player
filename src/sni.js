@@ -10,7 +10,7 @@ const { Variant } = dbus;
 const ITEM_PATH = '/StatusNotifierItem';
 const MENU_PATH = '/MenuBar';
 
-function createSni({ id, title, onActivate, onScroll }) {
+function createSni({ id, title, onActivate, onScroll, onMenu }) {
   let bus = null, busName = null, registered = false;
   const st = {
     iconName: '', iconThemePath: '', pixmaps: [], tooltip: title,
@@ -118,12 +118,14 @@ function createSni({ id, title, onActivate, onScroll }) {
       return p[name] || new Variant('s', '');
     }
     Event(itemId, eventId, _data, _ts) {
+      // the panel reports the root menu opening and closing (used to scroll a long song title)
+      if (itemId === 0 && (eventId === 'opened' || eventId === 'closed')) { if (onMenu) setImmediate(() => onMenu(eventId === 'opened')); return; }
       if (eventId !== 'clicked') return;
       const it = st.items.find((x) => x.id === itemId);
       if (it && it.click && it.enabled !== false) setImmediate(() => { try { it.click(it); } catch (e) { console.warn('[tray] click', e); } });
     }
     EventGroup(events) { for (const [i, e, d, t] of events) this.Event(i, e, d, t); return []; }
-    AboutToShow(_id) { return false; }
+    AboutToShow(id) { if (id === 0 && onMenu) setImmediate(() => onMenu(true)); return false; }
     AboutToShowGroup(_ids) { return [[], []]; }
     LayoutUpdated(rev, parent) { return [rev, parent]; }
     ItemsPropertiesUpdated(a, b) { return [a, b]; }

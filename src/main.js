@@ -355,17 +355,58 @@ function applyAutostart() {
     if (cur !== entry) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, entry); }
   } catch (e) { console.warn('autostart', e); }
 }
+// Tray menu: the song line always has the same number of characters, so the menu keeps its width;
+// a longer title scrolls (marquee) while the menu is open.
+const TRAY_COLS = 44;
+let trayMarquee = { text: '', pos: 0, timer: null, stopAt: 0 };
+function trayLine(label) {
+  const pad = (t) => t + '\u2002'.repeat(Math.max(0, TRAY_COLS - [...t].length));   // en spaces keep short titles wide
+  const chars = [...label];
+  if (chars.length <= TRAY_COLS) return pad(label);
+  const loop = chars.concat([...'   •   ']);
+  const out = []; for (let i = 0; i < TRAY_COLS; i++) out.push(loop[(trayMarquee.pos + i) % loop.length]);
+  return out.join('');
+}
+function trayMenuOpen(open) {
+  clearInterval(trayMarquee.timer); trayMarquee.timer = null;
+  if (!open) { trayMarquee.pos = 0; rebuildTray(); return; }
+  trayMarquee.stopAt = Date.now() + 60000;            // some panels never report "closed"
+  trayMarquee.timer = setInterval(() => {
+    if (Date.now() > trayMarquee.stopAt || [...trayMarquee.text].length <= TRAY_COLS) { trayMenuOpen(false); return; }
+    trayMarquee.pos = (trayMarquee.pos + 1) % ([...trayMarquee.text].length + 7);
+    rebuildTray();
+  }, 250);
+}
+// heart icons drawn here (outline / filled) in the menu's text colour; no theme has an outline heart
+const heartPng = {};
+function heartIcon(filled) {
+  const key = (filled ? 'f' : 'o') + (systemDark ? 'd' : 'l');
+  if (heartPng[key]) return heartPng[key];
+  const N = 32, SS = 4, buf = Buffer.alloc(N * N * 4);
+  const inside = (x, y, k) => { x /= k; y /= k; const a = x * x + y * y - 1; return a * a * a - x * x * y * y * y <= 0; };
+  const [r, g, b] = systemDark ? [255, 255, 255] : [46, 52, 54];
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    let hit = 0;
+    for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+      const x = ((px + (sx + 0.5) / SS) / N - 0.5) * 2.7, y = -(((py + (sy + 0.5) / SS) / N - 0.5) * 2.7) + 0.15;
+      if (inside(x, y, 1.18) && (filled || !inside(x, y, 0.88))) hit++;
+    }
+    const o = (py * N + px) * 4; buf[o] = b; buf[o + 1] = g; buf[o + 2] = r; buf[o + 3] = Math.round(255 * hit / (SS * SS));
+  }
+  return (heartPng[key] = nativeImage.createFromBitmap(buf, { width: N, height: N }).toPNG());
+}
 function rebuildTray() {
   if (!hasTray()) return;
   const playing = player.status === 'Playing';
   const m = player.meta;
   const label = m ? `${m.title}${m.artist ? ' — ' + m.artist : ''}` : T.nothingPlaying;
-  const short = label.length > 60 ? label.slice(0, 57) + '…' : label;
+  if (label !== trayMarquee.text) { trayMarquee.text = label; trayMarquee.pos = 0; }
+  const short = sni ? trayLine(label) : (label.length > TRAY_COLS ? label.slice(0, TRAY_COLS - 1) + '…' : label);
   const visible = win && win.isVisible();
   const tpl = [
     { label: short, enabled: !!m, icon: m ? coverPng : null, click: () => showWindow() },
     // heart for the playing song (state comes from the window; a click runs the same code as Ctrl+L)
-    { label: player.loved ? T.unlove : T.love, enabled: !!m, iconName: player.loved ? 'heart-filled-symbolic' : 'emblem-favorite-symbolic', click: () => send('love') },
+    { label: player.loved ? T.unlove : T.love, enabled: !!m, icon: heartIcon(!!player.loved), click: () => send('love') },
     { type: 'separator' },
     { label: playing ? T.pause : T.play, iconName: playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic', click: () => send('toggle') },
     { label: T.next, iconName: 'media-skip-forward-symbolic', click: () => send('next') },
@@ -393,6 +434,7 @@ async function setupTray() {
     const s = createSni({
       id: APP_ID, title: APP_NAME,
       onActivate: () => (win.isVisible() && win.isFocused() ? win.hide() : showWindow()),
+      onMenu: trayMenuOpen,
       onScroll: (delta, orient) => { if (orient === 'vertical' || orient === 'Vertical') send('volume', Math.max(0, Math.min(1, player.volume + (delta < 0 ? 0.05 : -0.05)))); }
     });
     sni = s; applyTrayIcon(); rebuildTray(); // menu + icon ready before the panel sees us
