@@ -33,7 +33,7 @@ const T = STR[lang];
 // ---------- settings ----------
 const cfgDir = path.join(app.getPath('appData'), APP_ID);
 const cfgFile = path.join(cfgDir, 'settings.json');
-const settings = Object.assign({ theme: 'system', layout: 'dock', notifications: false, closeToTray: true, startHidden: false, bounds: null, devToken: null, volume: 0.8 }, readJSON(cfgFile));
+const settings = Object.assign({ theme: 'system', layout: 'dock', notifications: false, closeToTray: true, startHidden: false, history: true, bounds: null, devToken: null, volume: 0.8 }, readJSON(cfgFile));
 function readJSON(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return {}; } }
 function saveSettings() { try { fs.mkdirSync(cfgDir, { recursive: true }); fs.writeFileSync(cfgFile, JSON.stringify(settings, null, 2)); } catch (_) {} }
 
@@ -309,7 +309,8 @@ function applySetting(k, v) {
   rebuildTray();
 }
 const publicSettings = () => ({ theme: settings.theme || 'system', layout: settings.layout || 'dock',
-  notifications: !!settings.notifications, closeToTray: !!settings.closeToTray, startHidden: !!settings.startHidden });
+  notifications: !!settings.notifications, closeToTray: !!settings.closeToTray, startHidden: !!settings.startHidden,
+  history: settings.history !== false });
 
 // ---------- system accent colour (GNOME 47+/Ubuntu: Settings → Appearance) ----------
 // Read through the XDG portal (org.freedesktop.appearance accent-color, RGB 0..1); fall back to the GNOME
@@ -505,7 +506,7 @@ ipcMain.handle('lamp:init', () => ({
   T: { settings: T.settings, general: T.general, account: T.account, theme: T.theme, themeSystem: T.themeSystem,
     themeAurora: T.themeAurora, layout: T.layout, layoutDock: T.layoutDock, layoutClassic: T.layoutClassic,
     notifications: T.notifications, closeToTray: T.closeToTray, startHidden: T.startHidden, reload: T.reload,
-    signOut: T.signOut, accentNote: T.accentNote }
+    signOut: T.signOut, accentNote: T.accentNote, history: T.history, historyNote: T.historyNote }
 }));
 ipcMain.handle('lamp:token', async (_e, force) => {
   try { return { token: await getToken(!!force) }; } catch (e) { return { error: String(e && e.message || e) }; }
@@ -514,8 +515,24 @@ ipcMain.on('lamp:setting', (_e, k, v) => {
   if (k === 'volume') { settings[k] = v; saveSettings(); return; }
   if (k === 'theme' && ['system', 'aurora'].includes(v)) applySetting(k, v);
   else if (k === 'layout' && ['dock', 'classic'].includes(v)) applySetting(k, v);
-  else if (['notifications', 'closeToTray', 'startHidden'].includes(k)) applySetting(k, !!v);
+  else if (['notifications', 'closeToTray', 'startHidden', 'history'].includes(k)) applySetting(k, !!v);
 });
+// ---------- listening history (Statistics): one JSON line per play, kept only on this computer ----------
+const histFile = path.join(os.homedir(), '.local', 'share', APP_ID, 'history.jsonl');
+ipcMain.on('lamp:hist-add', (_e, p) => {
+  if (settings.history === false || !p || typeof p !== 'object') return;
+  const s = (x, n) => String(x == null ? '' : x).slice(0, n || 300);
+  const rec = { at: +p.at || Date.now(), id: s(p.id, 80), cid: s(p.cid, 80), title: s(p.title), artist: s(p.artist), album: s(p.album),
+    art: s(p.art, 400), ms: Math.max(0, Math.round(+p.ms || 0)), dur: Math.max(0, Math.round(+p.dur || 0)) };
+  try { fs.mkdirSync(path.dirname(histFile), { recursive: true }); fs.appendFileSync(histFile, JSON.stringify(rec) + '\n'); } catch (e) { console.warn('[history]', e.message); }
+});
+ipcMain.handle('lamp:hist-get', () => {
+  let txt = ''; try { txt = fs.readFileSync(histFile, 'utf8'); } catch (_) { return []; }
+  const out = [];
+  for (const l of txt.split('\n')) { if (!l) continue; try { out.push(JSON.parse(l)); } catch (_) {} }
+  return out;
+});
+ipcMain.handle('lamp:hist-clear', () => { try { fs.rmSync(histFile, { force: true }); return true; } catch (_) { return false; } });
 ipcMain.on('lamp:action', (_e, a) => { if (a === 'signOut') signOutAndClear(); });
 // ---------- WinBoat bridge (experimental): own files → Apple Music for Windows → iCloud / iPhone ----------
 let wbBridge = null;

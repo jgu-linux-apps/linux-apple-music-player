@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('lamp', {
   openExternal: (u) => ipcRenderer.send('lamp:open-external', u),
   wbStatus: () => ipcRenderer.invoke('lamp:wb-status'),
   wbPick: (kind) => ipcRenderer.invoke('lamp:wb-pick', kind),
+  histAdd: (p) => ipcRenderer.send('lamp:hist-add', p),
+  histGet: () => ipcRenderer.invoke('lamp:hist-get'),
+  histClear: () => ipcRenderer.invoke('lamp:hist-clear'),
   wb: (a) => ipcRenderer.send('lamp:wb', a),
   onCommand: (cb) => ipcRenderer.on('lamp:cmd', (_e, c, a) => cb(c, a))
 });

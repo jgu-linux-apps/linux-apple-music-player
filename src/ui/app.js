@@ -15,6 +15,13 @@
   setAccent(cfg.accent);
   const PL = cfg.lang === 'pl';
   const S = PL ? {
+    adv: 'Zaawansowane', advTitle: 'Wyszukiwanie zaawansowane', fArtist: 'Wykonawca', fAlbum: 'Album', fSong: 'Utwór', fGenre: 'Gatunek', fFrom: 'Rok od', fTo: 'Rok do',
+    fShow: 'Pokaż', showAll: 'Utwory i albumy', showSongs: 'Utwory', showAlbums: 'Albumy', fLoved: 'Tylko Lubię to!', fAny: 'dowolny', fClear: 'Wyczyść', fGo: 'Szukaj',
+    advCat: 'Apple Music szuka po tekście; rok i gatunek zawężają do 100 pierwszych trafień.', advNeed: 'Wpisz tekst albo wybierz filtr.', moreRows: (n) => `i ${n} więcej – zawęź filtry`,
+    stats: 'Statystyki', p7: '7 dni', p30: '30 dni', pYear: 'Rok', pAll: 'Wszystko', stTime: 'czas słuchania', stPlays: 'odtworzeń', stSongs: 'różnych utworów', stArtists: 'wykonawców',
+    stTopSongs: 'Najczęściej grane utwory', stTopArtists: 'Najczęściej grani wykonawcy', stTopAlbums: 'Albumy', stDays: 'Słuchanie wg dni', stMonths: 'Słuchanie wg miesięcy',
+    stClear: 'Wyczyść historię…', stClearQ: 'Usunąć całą historię słuchania? Tego nie da się cofnąć.', stEmpty: 'Brak historii w tym okresie. Utwór liczy się po 30 s słuchania (albo po połowie krótszego utworu).',
+    stOff: 'Zapisywanie historii jest wyłączone w Ustawieniach.', stNote: 'Historia jest zapisywana tylko na tym komputerze, od wersji 1.1.0.', stCleared: 'Historia wyczyszczona',
     search: 'Szukaj', filter: 'Szukaj', appleMusic: 'Apple Music', home: 'Główna', library: 'Biblioteka', recent: 'Ostatnio dodane', artists: 'Wykonawcy',
     albums: 'Albumy', songs: 'Utwory', playlists: 'Playlisty', recentlyPlayed: 'Ostatnio odtwarzane', heavy: 'Często słuchane', madeForYou: 'Dla Ciebie',
     play: 'Odtwórz', shuffle: 'Losowo', playNext: 'Odtwórz jako następny', playLater: 'Odtwórz później', addLib: 'Dodaj do biblioteki',
@@ -51,6 +58,13 @@
       importTimeout: 'Apple Music nie przyjął wszystkich plików na czas.', bootTimeout: 'Windows nie uruchomił się w ciągu 5 minut.', rdpFailed: 'Nie udało się połączyć z Windows (RDP).',
       sessionClosed: 'Okno Windows zostało zamknięte przed końcem.', cancelled: 'Przerwano.', dockerStop: 'Nie udało się wyłączyć Windows.', noPkgs: 'Brakuje składników: zainstaluj je poniżej.', noGroup: 'Nie masz dostępu do Dockera: zainstaluj składniki poniżej.', needReboot: 'Uruchom komputer ponownie, żeby zadziałał dostęp do Dockera.', noAppleMusic: 'W Windows nie ma Apple Music: zainstaluj go poniżej.', authCancelled: 'Anulowano okno z hasłem.', installFailed: 'Instalacja składników nie powiodła się (sprawdź internet i apt).', noWinboatDeb: 'Nie znaleziono paczki WinBoat w jego wydaniach na GitHubie.', downloadSize: 'Pobieranie WinBoat nie powiodło się.', amInstallFailed: 'Nie udało się zainstalować Apple Music (Sklep Microsoft). Spróbuj ręcznie w WinBoat.', badUser: 'Nietypowa nazwa użytkownika.' }
   } : {
+    adv: 'Advanced', advTitle: 'Advanced Search', fArtist: 'Artist', fAlbum: 'Album', fSong: 'Song', fGenre: 'Genre', fFrom: 'Year from', fTo: 'Year to',
+    fShow: 'Show', showAll: 'Songs and albums', showSongs: 'Songs', showAlbums: 'Albums', fLoved: 'Loved only', fAny: 'any', fClear: 'Clear', fGo: 'Search',
+    advCat: 'Apple Music searches by text; year and genre narrow the first 100 results.', advNeed: 'Type some text or choose a filter.', moreRows: (n) => `and ${n} more – narrow the filters`,
+    stats: 'Statistics', p7: '7 days', p30: '30 days', pYear: 'Year', pAll: 'All', stTime: 'listening time', stPlays: 'plays', stSongs: 'different songs', stArtists: 'artists',
+    stTopSongs: 'Most played songs', stTopArtists: 'Most played artists', stTopAlbums: 'Albums', stDays: 'Listening by day', stMonths: 'Listening by month',
+    stClear: 'Clear history…', stClearQ: 'Delete the whole listening history? This cannot be undone.', stEmpty: 'No history in this period. A song counts after 30 s of listening (or half of a shorter song).',
+    stOff: 'Listening history is turned off in Settings.', stNote: 'The history is kept only on this computer, from version 1.1.0 on.', stCleared: 'History cleared',
     search: 'Search', filter: 'Search', appleMusic: 'Apple Music', home: 'Home', library: 'Library', recent: 'Recently Added', artists: 'Artists',
     albums: 'Albums', songs: 'Songs', playlists: 'Playlists', recentlyPlayed: 'Recently Played', heavy: 'Heavy Rotation', madeForYou: 'Made for You',
     play: 'Play', shuffle: 'Shuffle', playNext: 'Play Next', playLater: 'Play Later', addLib: 'Add to Library',
@@ -128,6 +142,8 @@
     chev: 'M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z',
     gear: 'M19.1 12.9a7 7 0 0 0 0-1.8l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7 7 0 0 0-1.6-.9L14.4 3a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7 7 0 0 0-1.6.9l-2.4-1a.5.5 0 0 0-.6.2L2.7 8.9a.5.5 0 0 0 .1.6l2 1.6a7 7 0 0 0 0 1.8l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1 .7 1.6.9l.4 2.5c0 .2.3.4.5.4h3.8c.2 0 .5-.2.5-.4l.4-2.5a7 7 0 0 0 1.6-.9l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z',
     upload: 'M12 3l5 5h-3.5v6h-3V8H7zM5 16h2v3h10v-3h2v5H5z',
+    tune: 'M3 6h10v2H3zm14 0h4v2h-4zm-3-2h2v6h-2zM3 16h4v2H3zm8 0h10v2H11zm-3-2h2v6H8z',
+    chart: 'M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z',
     find: 'M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
     folder: 'M3 6.5A2.5 2.5 0 0 1 5.5 4h4.2l2 2h6.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z',
     radio: 'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zm2.6-1.6L15.9 3l.7 1.9L10 7.3zM8 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm7 1v1.5h4V12zm0 3v1.5h4V15z'
@@ -309,7 +325,7 @@
   group('am', S.appleMusic).body.append(navItem('home', S.home, 'home'), navItem('radio', S.radio, 'radio'));
   const gLib = group('lib', S.library);
   gLib.body.append(navItem('recent', S.recent, 'clock'), navItem('loved', S.loved, 'heart'), navItem('artists', S.artists, 'mic'),
-    navItem('albums', S.albums, 'album'), navItem('songs', S.songs, 'note'));
+    navItem('albums', S.albums, 'album'), navItem('songs', S.songs, 'note'), navItem('stats', S.stats, 'chart'));
   const wbNav = el('button', { class: 'nitem wbnav', title: S.wbTitle + ' · ' + S.wbExp, onclick: () => wbSheet.open() }, icon('upload'), el('span', { text: S.wbNav }));
   gLib.body.appendChild(wbNav);
   const gPl = group('pl', S.playlists);
@@ -467,6 +483,7 @@
       el('div', { class: 'pnote', text: T.accentNote }),
       el('div', { class: 'prow' }, el('span', { text: T.layout }), seg('layout', [['dock', T.layoutDock], ['classic', T.layoutClassic]])),
       tog('notifications', T.notifications), tog('closeToTray', T.closeToTray), tog('startHidden', T.startHidden),
+      tog('history', T.history || 'History'), el('div', { class: 'pnote', text: T.historyNote || '' }),
       el('div', { class: 'psec', text: T.account }),
       el('div', { class: 'prow btns' },
         el('button', { class: 'btn sec', text: T.reload, onclick: () => window.lamp.reload() }),
@@ -489,7 +506,7 @@
     const btn = el('button', { class: 'nitem setbtn', onclick: open }, icon('gear'), el('span', { text: T.settings }));
     $('#side').insertBefore(btn, $('#ver'));
     sync();
-    return { sync, open };
+    return { sync, open, get: () => st };
   })();
 
   // ---- Sync with iPhone (experimental): own files → Apple Music for Windows in WinBoat → iCloud ----
@@ -798,7 +815,7 @@
       const a0 = sorted[0].attributes;
       const added = sorted.reduce((m, r) => (r.attributes.dateAdded && r.attributes.dateAdded > m ? r.attributes.dateAdded : m), '');
       songAlbums.set(id, { name, artist, songs: sorted, artwork: a0.artwork, date: a0.releaseDate || '', genre: (a0.genreNames || [])[0] || '' });
-      extra.push({ id, type: 'lamp-song-album', kind: 'album', lib: true, name, artist, artwork: a0.artwork, count: sorted.length, added, raw: null });
+      extra.push({ id, type: 'lamp-song-album', kind: 'album', lib: true, name, artist, artwork: a0.artwork, count: sorted.length, added, raw: null, date: a0.releaseDate || '', genre: (a0.genreNames || [])[0] || '' });
     }
     return { albums: albums.map(norm).filter(Boolean), extra, songs };
   }
@@ -1016,12 +1033,13 @@
 
   let searchScope = localStorage.getItem('lamp.scope') || 'catalog';
   ROUTES.search = (node, args) => {
+    if (args.adv) return advSearch(node, args);
     head(`${S.search}: „${args.q}”`, node);
     const chips = el('div', { class: 'chips' });
     const pad = el('div', { class: 'pad' });
     node.append(chips, pad);
     const mkChip = (scope, label) => el('button', { class: 'chip' + (searchScope === scope ? ' on' : ''), text: label, onclick: () => { searchScope = scope; localStorage.setItem('lamp.scope', scope); stack[stack.length - 1].node = null; show(stack[stack.length - 1], true); } });
-    chips.append(mkChip('catalog', S.appleMusic), mkChip('library', S.inLibrary));
+    chips.append(mkChip('catalog', S.appleMusic), mkChip('library', S.inLibrary), advChip(args));
     const sp = spinner(); pad.appendChild(sp);
     (async () => {
       try {
@@ -1046,12 +1064,213 @@
       } catch (e) { sp.remove(); pad.appendChild(el('div', { class: 'empty', text: S.error + e.message })); }
     })();
   };
+  // ---- Advanced search: fields over the saved library index (all of it) or over Apple Music results ----
+  const nz = (x) => String(x || '').toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const ADV0 = { artist: '', album: '', song: '', genre: '', from: '', to: '', show: 'all', loved: false };
+  let advF = (() => { try { return Object.assign({}, ADV0, JSON.parse(localStorage.getItem('lamp.adv') || '{}')); } catch (_) { return Object.assign({}, ADV0); } })();
+  const saveAdv = () => { try { localStorage.setItem('lamp.adv', JSON.stringify(advF)); } catch (_) {} };
+  function advChip(args) {
+    return el('button', { class: 'chip advchip' + (args.adv ? ' on' : ''), onclick: () => openAdv(!args.adv) }, icon('tune'), S.adv);
+  }
+  function openAdv(on) {
+    const top = stack[stack.length - 1];
+    if (top && top.route === 'search') { top.args.adv = on; top.node = null; show(top, true); }
+    else go('search', { q: qInput.value.trim(), adv: on });
+  }
+  // what one item (song or album, as norm() gives it) says for the filters
+  const yearOf = (it) => { const d = it.date || (it.raw && it.raw.attributes && it.raw.attributes.releaseDate) || ''; return /^\d{4}/.test(d) ? +d.slice(0, 4) : 0; };
+  const genresOf = (it) => { const g = (it.raw && it.raw.attributes && it.raw.attributes.genreNames) || []; return (g.length ? g : [it.genre]).filter(Boolean); };
+  function advMatch(it, f, words) {
+    const song = it.kind === 'song';
+    if (f.artist && !nz(it.artist).includes(nz(f.artist))) return false;
+    if (f.album && !nz(song ? it.album : it.name).includes(nz(f.album))) return false;
+    if (f.song && (!song || !nz(it.name).includes(nz(f.song)))) return false;
+    if (f.genre && !genresOf(it).some((g) => nz(g).includes(nz(f.genre)))) return false;
+    const y = yearOf(it);
+    if (f.from && !(y && y >= +f.from)) return false;
+    if (f.to && !(y && y <= +f.to)) return false;
+    if (words && words.length) { const hay = nz([it.name, it.artist, it.album].join(' ')); if (!words.every((w) => hay.includes(w))) return false; }
+    return true;
+  }
+  const advActive = (f) => !!(f.artist || f.album || f.song || f.genre || f.from || f.to || f.loved);
+  function advSearch(node, args) {
+    const q = (args.q || '').trim();
+    head(q ? `${S.search}: „${q}”` : S.advTitle, node);
+    const chips = el('div', { class: 'chips' });
+    const mkChip = (scope, label) => el('button', { class: 'chip' + (searchScope === scope ? ' on' : ''), text: label, onclick: () => { searchScope = scope; localStorage.setItem('lamp.scope', scope); openAdv(true); } });
+    chips.append(mkChip('catalog', S.appleMusic), mkChip('library', S.inLibrary), advChip(args));
+    const f = Object.assign({}, advF);
+    const field = (k, label, attrs) => {
+      const i = el('input', Object.assign({ type: 'text', value: f[k] || '', placeholder: S.fAny, spellcheck: 'false', 'data-f': k }, attrs || {}));
+      i.addEventListener('input', () => { f[k] = i.value.trim(); });
+      i.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+      return el('label', { class: 'af' }, el('span', { text: label }), i);
+    };
+    const dl = el('datalist', { id: 'advgenres' });
+    const sel = el('select', { 'data-f': 'show', onchange: () => { f.show = sel.value; } },
+      ...[['all', S.showAll], ['songs', S.showSongs], ['albums', S.showAlbums]].map(([v, t]) => { const o = el('option', { value: v, text: t }); if (f.show === v) o.selected = true; return o; }));
+    const cb = el('input', { type: 'checkbox', 'data-f': 'loved', onchange: () => { f.loved = cb.checked; } }); cb.checked = !!f.loved;
+    const panel = el('div', { class: 'advpanel' },
+      field('artist', S.fArtist), field('album', S.fAlbum), field('song', S.fSong), field('genre', S.fGenre, { list: 'advgenres' }),
+      field('from', S.fFrom, { type: 'number', min: '1900', max: '2100' }), field('to', S.fTo, { type: 'number', min: '1900', max: '2100' }),
+      el('label', { class: 'af' }, el('span', { text: S.fShow }), sel),
+      el('label', { class: 'af chk' }, cb, el('span', { text: S.fLoved })),
+      dl,
+      el('div', { class: 'aact' },
+        el('button', { class: 'btn sec', text: S.fClear, onclick: () => { advF = Object.assign({}, ADV0); saveAdv(); openAdv(true); } }),
+        el('button', { class: 'btn', text: S.fGo, onclick: () => run() })));
+    const tags = el('div', { class: 'advtags' });
+    const pad = el('div', { class: 'pad' });
+    node.append(chips, el('div', { class: 'advwrap' }, panel, tags), pad);
+    libraryIndex().then((idx) => {
+      const gs = new Set();
+      for (const r of idx.songs || []) for (const g of ((r.attributes || {}).genreNames || [])) if (g !== 'Music' && g !== 'Muzyka') gs.add(g);
+      [...gs].sort((a, b) => a.localeCompare(b)).forEach((g) => dl.appendChild(el('option', { value: g })));
+    }).catch(() => {});
+    function run() { advF = Object.assign({}, f); saveAdv(); openAdv(true); }
+    // active filters as tags with ×
+    const lbl = { artist: S.fArtist, album: S.fAlbum, song: S.fSong, genre: S.fGenre };
+    const tag = (text, clear) => tags.appendChild(el('span', { class: 'tag' }, text, el('button', { class: 'tx', title: S.fClear, onclick: () => { clear(); saveAdv(); openAdv(true); } }, '×')));
+    for (const k of ['artist', 'album', 'song', 'genre']) if (advF[k]) tag(`${lbl[k]}: ${advF[k]}`, () => { advF[k] = ''; });
+    if (advF.from || advF.to) tag(`${advF.from || '…'}–${advF.to || '…'}`, () => { advF.from = advF.to = ''; });
+    if (advF.loved) tag(S.fLoved, () => { advF.loved = false; });
+    const F = advF, words = nz(q).split(/\s+/).filter(Boolean);
+    if (!q && !advActive(F)) { pad.appendChild(el('div', { class: 'empty', text: S.advNeed })); return; }
+    const sp = spinner(); pad.appendChild(sp);
+    (async () => {
+      try {
+        let songs = [], albums = [];
+        if (searchScope === 'library') {
+          const idx = await libraryIndex();
+          if (F.show !== 'albums') songs = (idx.songs || []).map(norm).filter((t) => t && t.kind === 'song' && advMatch(t, F, words));
+          if (F.show !== 'songs' && !F.song && !F.loved) albums = (idx.albums || []).concat(idx.extra || []).filter((a) => a && advMatch(a, F, words));
+        } else {
+          const term = [q, F.artist, F.album, F.song].filter(Boolean).join(' ');
+          if (!term) { sp.remove(); pad.appendChild(el('div', { class: 'empty', text: S.advNeed })); return; }
+          const types = F.show === 'songs' || F.song ? 'songs' : F.show === 'albums' ? 'albums' : 'songs,albums';
+          const pages = await Promise.all([0, 25, 50, 75].map((offset) => api(cat('/search'), { params: { term, types, limit: 25, offset } }).catch(() => ({}))));
+          const seen = new Set();
+          for (const r of pages) for (const k of ['songs', 'albums']) for (const x of (((r.results || {})[k] || {}).data || [])) {
+            if (seen.has(x.id)) continue; seen.add(x.id);
+            const it = norm(x); if (!it || !advMatch(it, F, null)) continue;
+            (it.kind === 'song' ? songs : albums).push(it);
+          }
+          pad.appendChild(el('div', { class: 'pnote advnote', text: S.advCat }));
+        }
+        if (F.loved && songs.length) {
+          // the Loved list (Apple's Favourite Songs playlist) is the truth; asking ratings song by song misses most
+          const ks = new Set(); await love.all((b) => b.forEach((t) => ks.add(love.keyOf(t)))).catch(() => {});
+          songs = songs.filter((t) => ks.has(love.keyOf(t)) || love.is(t));
+        }
+        sp.remove();
+        if (!songs.length && !albums.length) { pad.appendChild(el('div', { class: 'empty', text: S.noResults })); return; }
+        if (albums.length) pad.appendChild(el('div', { class: 'section' }, el('h2', { text: `${S.albums} · ${albums.length}` }), el('div', { class: 'row' }, albums.slice(0, 60).map((i) => card(i)))));
+        if (songs.length) {
+          const MAX = 500, tl = trackList([], { ctx: 'search' }); tl.node.style.padding = '0';
+          pad.appendChild(el('div', { class: 'section' }, el('h2', { text: `${S.songs} · ${songs.length}` })));
+          pad.appendChild(tl.node); tl.add(songs.slice(0, MAX));
+          if (songs.length > MAX) pad.appendChild(el('div', { class: 'empty', text: S.moreRows(songs.length - MAX) }));
+        }
+      } catch (e) { sp.remove(); pad.appendChild(el('div', { class: 'empty', text: S.error + e.message })); }
+    })();
+  }
+
+  // ---- Statistics: listening history kept by this app (Apple's API has no play counts) ----
+  // A play is written when the song changes (or the window closes) after 30 s, or half of a shorter song.
+  const hist = (() => {
+    let cur = null, last = 0, wasPlaying = false;
+    function flush() {
+      if (!cur) return;
+      const need = Math.min(30000, (cur.dur || 60000) / 2);
+      if (cur.ms >= need && window.lamp.histAdd) window.lamp.histAdd({ at: cur.at, id: cur.id, cid: cur.cid, title: cur.title, artist: cur.artist, album: cur.album, art: cur.art, ms: cur.ms, dur: cur.dur });
+      cur = null;
+    }
+    function tick(i, playing, pos) {
+      const now = Date.now(), key = i ? (i.id || i.catalogId || i.title) : null;
+      // a new song, or the same one started again (repeat one)
+      if (cur && (cur.key !== key || (cur.pos - pos > 10 && pos < 3))) flush();
+      let fresh = false;
+      if (!cur && i) { fresh = true; cur = { key, at: now, id: i.id, cid: i.catalogId, title: i.title, artist: i.artist, album: i.album, art: (i.artwork && (i.artwork.url || i.artwork)) || '', ms: 0, dur: i.durationMs || 0, pos: 0 }; }
+      if (cur && !fresh && wasPlaying && playing) cur.ms += Math.min(5000, now - last);   // time since the last event, while playing
+      if (cur) cur.pos = pos || 0;
+      last = now; wasPlaying = playing;
+    }
+    window.addEventListener('beforeunload', flush);
+    return { tick, flush };
+  })();
+  let statsP = localStorage.getItem('lamp.statsP') || '30';
+  const hm = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}${S.min}` : `${m}${S.min}`; };
+  ROUTES.stats = (node) => {
+    head(S.stats, node);
+    const chips = el('div', { class: 'chips' });
+    const pad = el('div', { class: 'pad stats' });
+    node.append(chips, pad);
+    const redo = () => { const top = stack[stack.length - 1]; top.node = null; show(top, true); };
+    for (const [v, t] of [['7', S.p7], ['30', S.p30], ['365', S.pYear], ['all', S.pAll]])
+      chips.appendChild(el('button', { class: 'chip' + (statsP === v ? ' on' : ''), text: t, onclick: () => { statsP = v; localStorage.setItem('lamp.statsP', v); redo(); } }));
+    const sp = spinner(); pad.appendChild(sp);
+    (window.lamp.histGet ? window.lamp.histGet() : Promise.resolve([])).then((all) => {
+      sp.remove();
+      const now = Date.now(), from = statsP === 'all' ? 0 : now - (+statsP) * 86400000;
+      const rows = (all || []).filter((r) => r && r.at >= from);
+      if (prefs.get().history === false) pad.appendChild(el('div', { class: 'pnote', text: S.stOff }));
+      if (!rows.length) { pad.appendChild(el('div', { class: 'empty', text: S.stEmpty })); }
+      else {
+        const sk = (r) => r.cid || r.id || nz(r.title + '|' + r.artist);
+        const tot = rows.reduce((x, r) => x + (r.ms || 0), 0);
+        const songs = new Map(), artists = new Map(), albums = new Map();
+        for (const r of rows) {
+          const k = sk(r); const s = songs.get(k) || { r, n: 0 }; s.n++; s.r = r; songs.set(k, s);
+          if (r.artist) { const a = artists.get(nz(r.artist)) || { name: r.artist, ms: 0, n: 0 }; a.ms += r.ms || 0; a.n++; artists.set(nz(r.artist), a); }
+          if (r.album) { const ak = nz(r.album + '|' + r.artist); const a = albums.get(ak) || { r, n: 0 }; a.n++; albums.set(ak, a); }
+        }
+        const card2 = (v, t) => el('div', { class: 'stcard' }, el('b', { text: v }), el('span', { text: t }));
+        pad.appendChild(el('div', { class: 'stcards' }, card2(hm(tot), S.stTime), card2(String(rows.length), S.stPlays), card2(String(songs.size), S.stSongs), card2(String(artists.size), S.stArtists)));
+        const thumb = (r) => { const src = artUrl(r.art, 40); return el('div', { class: 'sth' }, src ? img(src, 'ok') : placeholder('song')); };
+        const playRec = (r) => { const id = r.id || r.cid; if (id) playItem({ kind: 'song', id, catalogId: r.cid || null, type: String(id).startsWith('i.') ? 'library-songs' : 'songs', name: r.title, artist: r.artist }); };
+        const topSongs = [...songs.values()].sort((a, b) => b.n - a.n).slice(0, 10);
+        const colA = el('div', null, el('h2', { text: S.stTopSongs }),
+          ...topSongs.map((s, i) => el('div', { class: 'strow link', title: S.play, onclick: () => playRec(s.r) },
+            el('span', { class: 'stn', text: String(i + 1) }), thumb(s.r), el('span', { class: 'stt', text: `${s.r.title} · ${s.r.artist}` }), el('span', { class: 'stc', text: `${s.n}×` }))));
+        // by day (7 / 30 days) or by month (year / all, the last 24 months at most)
+        const byDay = statsP === '7' || statsP === '30';
+        const buckets = [];
+        if (byDay) { for (let d = +statsP - 1; d >= 0; d--) { const t = new Date(now - d * 86400000); buckets.push({ k: t.toDateString(), label: t.toLocaleDateString(PL ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'short' }), ms: 0 }); } }
+        else {
+          const first = statsP === 'all' ? Math.min(...rows.map((r) => r.at)) : from;
+          const d0 = new Date(first), d1 = new Date(now);
+          let n = (d1.getFullYear() - d0.getFullYear()) * 12 + d1.getMonth() - d0.getMonth(); n = Math.min(23, Math.max(0, n));
+          for (let m = n; m >= 0; m--) { const t = new Date(d1.getFullYear(), d1.getMonth() - m, 1); buckets.push({ k: t.getFullYear() + '-' + t.getMonth(), label: t.toLocaleDateString(PL ? 'pl-PL' : 'en-GB', { month: 'short', year: 'numeric' }), ms: 0 }); }
+        }
+        const bk = (at) => { const t = new Date(at); return byDay ? t.toDateString() : t.getFullYear() + '-' + t.getMonth(); };
+        const bm = new Map(buckets.map((b) => [b.k, b]));
+        for (const r of rows) { const b = bm.get(bk(r.at)); if (b) b.ms += r.ms || 0; }
+        const mx = Math.max(1, ...buckets.map((b) => b.ms));
+        colA.append(el('h2', { text: byDay ? S.stDays : S.stMonths }),
+          el('div', { class: 'stdays' }, ...buckets.map((b) => el('i', { title: `${b.label}: ${hm(b.ms)}`, style: `height:${Math.max(2, Math.round(b.ms / mx * 100))}%` }))));
+        const topAr = [...artists.values()].sort((a, b) => b.ms - a.ms).slice(0, 8), mxA = Math.max(1, ...topAr.map((a) => a.ms));
+        const topAl = [...albums.values()].sort((a, b) => b.n - a.n).slice(0, 6);
+        const colB = el('div', null, el('h2', { text: S.stTopArtists }),
+          ...topAr.map((a, i) => el('div', { class: 'star link', onclick: () => go('search', { q: a.name }) },
+            el('div', { class: 'strow' }, el('span', { class: 'stn', text: String(i + 1) }), el('span', { class: 'stt', text: a.name }), el('span', { class: 'stc', text: hm(a.ms) })),
+            el('div', { class: 'sthb', style: `width:${Math.round(a.ms / mxA * 100)}%` }))),
+          el('h2', { text: S.stTopAlbums }),
+          ...topAl.map((a, i) => el('div', { class: 'strow link', onclick: () => go('search', { q: `${a.r.album} ${a.r.artist}` }) },
+            el('span', { class: 'stn', text: String(i + 1) }), thumb(a.r), el('span', { class: 'stt', text: `${a.r.album} · ${a.r.artist}` }), el('span', { class: 'stc', text: `${a.n}×` }))));
+        pad.appendChild(el('div', { class: 'stcols' }, colA, colB));
+      }
+      pad.appendChild(el('div', { class: 'stfoot' }, el('span', { class: 'pnote', text: S.stNote }),
+        (all || []).length ? el('button', { class: 'btn sec', text: S.stClear, onclick: async () => { if (!confirm(S.stClearQ)) return; await window.lamp.histClear(); toast(S.stCleared); redo(); } }) : null));
+    }).catch((e) => { sp.remove(); pad.appendChild(el('div', { class: 'empty', text: S.error + e.message })); });
+  };
+
   const qInput = $('#q');
+  qInput.parentNode.appendChild(el('button', { class: 'advbtn', title: S.advTitle + ' (Ctrl+Shift+F)', onclick: (e) => { e.preventDefault(); openAdv(true); } }, icon('tune')));
   qInput.placeholder = S.search;
   const doSearch = debounce(() => {
     const q = qInput.value.trim();
-    if (q.length < 2) return;
     const top = stack[stack.length - 1];
+    if (q.length < 2 && !(top && top.route === 'search' && top.args.adv)) return;
     if (top && top.route === 'search') { top.args.q = q; top.node = null; show(top, true); }
     else go('search', { q });
   }, 350);
@@ -1383,6 +1602,7 @@
   }
   let lastPub = 0, curId = null;
   function publish(force) {
+    try { hist.tick(nowInfo(), !!(mk && mk.isPlaying), mk ? mk.currentPlaybackTime || 0 : 0); } catch (_) {}
     const now = Date.now();
     if (!force && now - lastPub < 900) { updateTime(); return; }
     lastPub = now;
@@ -1607,6 +1827,7 @@
     if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) { e.preventDefault(); cover.open(!cover.isOpen()); }
     else if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); const i = nowInfo(); if (i) { const t = nowTrack(i); love.set(t, !love.is(t)); } }
     else if (e.key === 'Escape') { if (cover.isOpen()) cover.open(false); else if (queue.isOpen()) queue.toggle(false); closeMenu(); }
+    else if (e.ctrlKey && e.shiftKey && (e.key === 'F' || e.key === 'f')) { e.preventDefault(); openAdv(true); }
     else if (e.ctrlKey && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); qInput.focus(); qInput.select(); }
     else if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); back(); }
     else if (!typing && e.key === ' ') { e.preventDefault(); cmd('toggle'); }

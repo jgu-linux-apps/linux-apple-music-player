@@ -1,6 +1,6 @@
 # Linux Apple Music Player
 
-**Version 1.0.6 — 2026-12-05**
+**Version 1.1.0 — 2026-12-14**
 
 A fast, lightweight Apple Music player for Ubuntu. It has its own interface built directly on the Apple Music API; Apple's heavy web player is not loaded. Audio plays through Apple's MusicKit with Widevine, so full-length songs work with your subscription.
 
@@ -15,6 +15,8 @@ A fast, lightweight Apple Music player for Ubuntu. It has its own interface buil
 - Library: recently added, artists, albums, songs (infinite scroll) and your playlists in the sidebar
 - Album, playlist and artist pages (top songs, albums, singles)
 - Search in Apple Music or in your library (Ctrl+F)
+- **Advanced search** (the sliders button in the search field, the **Advanced** chip on the search page, or Ctrl+Shift+F): artist, album, song, genre, year from–to, songs and/or albums, Loved only. In your library it searches the whole saved library index at once; in Apple Music it narrows Apple's first 100 text results by year and genre. Active filters show as tags with ×, the last filters are remembered
+- **Statistics** (sidebar, Library): listening time, plays, different songs and artists, most played songs, artists and albums, listening by day or month, for 7 days, 30 days, a year or all time. Apple's API has no play counts, so the player keeps its own history from 1.1.0 on: a song counts after 30 s (or half of a shorter song). It stays on this computer (`~/.local/share/linux-apple-music-player/history.jsonl`); turn it off in Settings or clear it on the Statistics page
 - **Loved** (in Polish **Lubię to!**): a heart on every song — in song lists, the player bar, the cover view and the right-click menu (Ctrl+L for the playing song). Loved songs (the same as Favourite Songs on your iPhone) have their own page in the sidebar that works like a playlist: Play, Shuffle, Search, newest loves first. Remove a song with the heart, the × on its row or the right-click menu; **Undo** brings it back. A heart is an Apple Music rating, so it is the same on your iPhone
 - Right-click menu: play next, play later, add to library, add to playlist, love / remove from Loved, go to album, copy link
 - Queue panel with history; click a song to jump to it
@@ -107,6 +109,7 @@ The app uses the public access key of Apple's own web player, as other third-par
 
 ## Version history
 
+- **1.1.0**: **Advanced search** — artist, album, song, genre, years, songs/albums and Loved-only filters over your whole library or Apple Music results, opened from the search field, the search page or Ctrl+Shift+F. **Statistics** page with listening time, top songs, artists and albums and a chart by day or month, from a listening history the player keeps on this computer (Settings switch, Clear history).
 - **1.0.6**: Apple's **Favourite Songs** playlist no longer shows in the sidebar playlist list, because it is the same list as **Loved** (Lubię to!) — the Loved page still reads it. `startup.log` records "home shown" only for the first Home after start, not on every later visit.
 - **1.0.5**: the tray menu no longer shifts while a long song title scrolls: only the title line moves, the menu keeps one width.
 - **1.0.4**: the tray menu keeps the same width for every song; a long title scrolls while the menu is open. The heart in the tray menu is an outline when the song is not loved and filled when it is.
