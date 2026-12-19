@@ -682,7 +682,7 @@
         const row = el('div', { class: 'tr' + (showArt ? '' : ' txt') + (showAlbum ? '' : ' noalbum'), 'data-id': t.id, 'data-cid': t.catalogId || '' },
           n,
           el('div', { class: 'c title', title: t.name }, t.name, t.explicit ? el('span', { class: 'exp', text: 'E' }) : null),
-          el('div', { class: 'c', text: t.artist, title: t.artist }),
+          el('div', { class: 'c artist' + (t.artist ? ' link' : ''), text: t.artist, title: t.artist, onclick: (e) => { if (!t.artist) return; e.stopPropagation(); goArtistOf(t, e); } }),
           showAlbum ? el('div', { class: 'c album link', text: t.album, title: t.album, onclick: (e) => { e.stopPropagation(); goAlbumOf(t); } }) : null,
           el('div', { class: 'd' }, love.button(t, opts.loved ? () => unloveRow(row, t) : null),
             opts.loved ? el('button', { class: 'rmx', title: S.unlove, onclick: (e) => { e.stopPropagation(); unloveRow(row, t); } }, icon('close')) : null,
@@ -1308,6 +1308,23 @@
     if (a && a.data && a.data[0]) go('detail', { id: a.data[0].id, type: a.data[0].type });
     else if (t.catalogId) api(cat(`/songs/${t.catalogId}`), { params: { include: 'albums' } }).then((r) => { const al = rel(r.data[0], 'albums'); if (al) go('detail', { id: al.data[0].id, type: 'albums' }); }).catch(() => {});
   }
+  // The artist column of a song row opens the artist page. The song's artists come from its relationship when
+  // the list already has it, else from the catalog song (or the library song) with include=artists; as a last
+  // resort a catalog search by name. A song by several artists ("2Pac & Outlawz") shows a small menu to pick one.
+  async function songArtists(t) {
+    const fromRel = (r) => { const a = rel(r, 'artists'); return ((a && a.data) || []).map((x) => ({ id: x.id, type: x.type, name: (x.attributes && x.attributes.name) || '' })); };
+    let list = t.raw ? fromRel(t.raw) : [];
+    if (!list.length && t.catalogId) { try { const r = await api(cat(`/songs/${t.catalogId}`), { params: { include: 'artists' } }); list = fromRel(r.data && r.data[0]); } catch (_) {} }
+    if (!list.length && t.lib) { try { const r = await api(lib(`/songs/${t.id}/artists`)); list = (r.data || []).map((x) => ({ id: x.id, type: x.type, name: (x.attributes && x.attributes.name) || '' })); } catch (_) {} }
+    if (!list.length) { try { const r = await api(cat('/search'), { params: { term: t.artist, types: 'artists', limit: 1 } }); const a = (((r.results || {}).artists || {}).data || [])[0]; if (a) list = [{ id: a.id, type: a.type, name: (a.attributes && a.attributes.name) || t.artist }]; } catch (_) {} }
+    return list.map((a) => ({ ...a, name: a.name || t.artist }));
+  }
+  async function goArtistOf(t, e) {
+    const list = await songArtists(t);
+    if (!list.length) { toast(S.error + t.artist); return; }
+    if (list.length === 1) { go('artist', { id: list[0].id, type: list[0].type, name: list[0].name }); return; }
+    menu(e, list.map((a) => ({ label: a.name, onclick: () => go('artist', { id: a.id, type: a.type, name: a.name }) })));
+  }
   async function addToLibrary(it) {
     const id = it.catalogId || it.id;
     try { await api('/v1/me/library', { method: 'POST', params: { [`ids[${it.kind}s]`]: id } }); toast(S.added); } catch (e) { toast(S.error + e.message); }
@@ -1513,6 +1530,7 @@
       remove ? { label: S.removePl, onclick: remove } : null,
       love.is(t) ? { label: S.unlove, onclick: unlove || (() => love.set(t, false)) } : { label: S.love, onclick: () => love.set(t, true) },
       { label: S.goAlbum, onclick: () => goAlbumOf(t) },
+      t.artist ? { label: S.goArtist, onclick: () => goArtistOf(t, e) } : null,
       t.url ? { label: S.copyLink, onclick: () => copy(t.url) } : null
     ]);
   }
